@@ -1,0 +1,525 @@
+import type { FastifyInstance } from "fastify";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { ListingModel } from "../models/Listing.js";
+import { UserModel } from "../models/User.js";
+import { ApplicationModel } from "../models/Application.js";
+import { toListingDTO } from "../utils/dto.js";
+import { BEDROOM_TYPES } from "../utils/listingTaxonomy.js";
+import {
+  computeFees,
+  defaultMoveOutDate,
+  computeCheckInDueDate,
+  assertReadyForReview,
+} from "../services/listingService.js";
+import { verifyNin } from "../services/kyc.js";
+import { resolveClientOrigin } from "../utils/requestOrigin.js";
+import { sendEmail, listingSubmittedEmail } from "../services/email.js";
+import { uploadVideoBuffer, formatDurationLabel, isVideoUploadConfigured } from "../services/cloudflareStream.js";
+import { reverseGeocode } from "../services/googleMaps.js";
+import { initializeTransaction } from "../services/paystack.js";
+import { saveUpload } from "../services/fileStorage.js";
+import { env } from "../config/env.js";
+import { HttpError, badRequest, conflict, notFound } from "../utils/errors.js";
+import { alertWatchlistPriceChange } from "../services/watchlistAlertService.js";
+import { discardFilesIfUnused, discardVideoIfUnused, draftFiles } from "../services/uploadCleanup.js";
+import { validateUpload } from "../utils/fileValidation.js";
+
+async function readSingleFilePart(req: any): Promise<{ buffer: Buffer; filename: string } | null> {
+  const file = await req.file();
+  if (!file) return null;
+  return { buffer: await file.toBuffer(), filename: file.filename };
+}
+
+export default async function postRoutes(app: FastifyInstance) {
+  // POST /api/post/consent { agreedItems: string[] } — collected before any listing
+  // exists in the v2 flow, so it's recorded on the occupant's account, not a listing.
+  app.post("/api/post/consent", { preHandler: app.authenticate }, async (req, reply) => {
+    const { agreedItems } = z.object({ agreedItems: z.array(z.string()) }).parse(req.body);
+    const user = (req as any).currentUser;
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: { onboardingConsent: agreedItems },
+      $push: { consentHistory: { items: agreedItems, agreedAt: new Date() } },
+      // Consent is the start of every new listing, so start from an empty draft.
+      // Before this, a second listing silently inherited the first one's photos,
+      // video, tenancy agreement and map pin, because nothing ever cleared them.
+      $unset: { draftAssets: "" },
+    });
+    // The old draft's files go too, unless a listing was created from them.
+    const old = draftFiles(user.draftAssets);
+    void discardFilesIfUnused(old.urls);
+    void discardVideoIfUnused(old.streamId);
+    reply.send({ success: true });
+  });
+
+  // GET /api/post/options: what the posting flow can offer on this server. The video
+  // step is only shown when Cloudflare Stream is configured, so posters never hit an
+  // upload that can't work.
+  app.get("/api/post/options", { preHandler: app.authenticate }, async (_req, reply) => {
+    reply.send({ videoEnabled: isVideoUploadConfigured() });
+  });
+
+  // POST /api/post/nin — multipart: `nin` field + `selfie` file part.
+  app.post("/api/post/nin", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    const parts = req.parts();
+    let nin = "";
+    let selfieBuffer: Buffer | null = null;
+    for await (const part of parts) {
+      if (part.type === "file") selfieBuffer = await part.toBuffer();
+      else if (part.fieldname === "nin") nin = String(part.value);
+    }
+    if (!nin || !selfieBuffer) throw badRequest("Both `nin` and a selfie image are required");
+    validateUpload(selfieBuffer, { maxBytes: 8 * 1024 * 1024, kind: "image" });
+
+    // A-fix: detect the same NIN already verified (passed) on a different account.
+    const ninHash = createHash("sha256").update(nin).digest("hex");
+    const existingHolder = await UserModel.findOne({
+      _id: { $ne: user._id },
+      "ninVerification.ninHash": ninHash,
+      "ninVerification.status": "passed",
+    });
+    if (existingHolder) {
+      throw badRequest("This NIN is already verified on a different HouseHunter account");
+    }
+
+    const result = await verifyNin({
+      nin,
+      selfieImageBase64: selfieBuffer.toString("base64"),
+      expectedName: user.name,
+    });
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: {
+        ninVerified: result.status === "passed",
+        ninVerification: {
+          status: result.status,
+          matchedName: result.matchedName,
+          provider: result.provider,
+          reference: result.reference,
+          checkedAt: new Date(),
+          ninHash,
+        },
+      },
+    });
+    // NIN is now an optional post-publish upgrade (the "Verified" badge), not a
+    // precondition for publishing — so this can run after listings already exist.
+    // Reflect a newly-passed check on every listing this occupant has already posted,
+    // not just future ones.
+    if (result.status === "passed") {
+      await ListingModel.updateMany({ occupantId: user._id }, { $set: { "poster.ninVerified": true } });
+    }
+    reply.send({ success: true, status: result.status, matchedName: result.matchedName });
+  });
+
+  // POST /api/post/video — multipart video blob, proxied to Cloudflare Stream.
+  // Staged on the occupant's account (no listing exists yet at this point in the flow).
+  app.post("/api/post/video", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    if (!isVideoUploadConfigured()) {
+      throw new HttpError(503, "Video uploads aren't available right now. You can skip this step.");
+    }
+    const part = await readSingleFilePart(req);
+    if (!part) throw badRequest("A video file is required");
+    validateUpload(part.buffer, { maxBytes: 80 * 1024 * 1024, kind: "video" });
+
+    const uploaded = await uploadVideoBuffer(part.buffer, part.filename);
+    const replacedStreamId = user.draftAssets?.video?.streamId;
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: {
+        "draftAssets.video": {
+          streamId: uploaded.streamId,
+          url: uploaded.url,
+          durationLabel: formatDurationLabel(uploaded.duration),
+        },
+      },
+    });
+    void discardVideoIfUnused(replacedStreamId); // a re-recorded video replaces the old one
+    reply.send({ success: true, url: uploaded.url, durationLabel: formatDurationLabel(uploaded.duration) });
+  });
+
+  // DELETE /api/post/video: drop the draft video (the poster changed their mind).
+  app.delete("/api/post/video", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    await UserModel.findByIdAndUpdate(user._id, { $unset: { "draftAssets.video": "" } });
+    void discardVideoIfUnused(user.draftAssets?.video?.streamId);
+    reply.send({ success: true });
+  });
+
+  // POST /api/post/photos — multipart, one or more image files. Primary listing media
+  // for now (video upload above is still fully functional, just not used by the
+  // current flow — see docs on why). Appends to draftAssets.photos; call multiple
+  // times to add more, or DELETE /api/post/photos/:index to remove one.
+  app.post("/api/post/photos", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    const parts = req.files();
+    const uploadedUrls: string[] = [];
+    for await (const part of parts) {
+      const buffer = await part.toBuffer();
+      validateUpload(buffer, { maxBytes: 10 * 1024 * 1024, kind: "image" });
+      const url = await saveUpload("listing-photos", part.filename, buffer);
+      uploadedUrls.push(url);
+    }
+    if (uploadedUrls.length === 0) throw badRequest("At least one photo is required");
+
+    const updated = await UserModel.findByIdAndUpdate(
+      user._id,
+      { $push: { "draftAssets.photos": { $each: uploadedUrls } } },
+      { new: true }
+    );
+    reply.send({ success: true, photoUrls: updated?.draftAssets?.photos ?? [] });
+  });
+
+  // DELETE /api/post/photos/:index — remove one staged photo before the listing exists.
+  app.delete("/api/post/photos/:index", { preHandler: app.authenticate }, async (req, reply) => {
+    const { index } = req.params as { index: string };
+    const user = (req as any).currentUser;
+    const photos = [...(user.draftAssets?.photos ?? [])];
+    const i = Number(index);
+    if (Number.isNaN(i) || i < 0 || i >= photos.length) throw badRequest("Invalid photo index");
+    const [removed] = photos.splice(i, 1);
+    await UserModel.findByIdAndUpdate(user._id, { $set: { "draftAssets.photos": photos } });
+    void discardFilesIfUnused([removed]);
+    reply.send({ success: true, photoUrls: photos });
+  });
+
+  // POST /api/post/:listingId/photos — add photos to an EXISTING listing (edit flow).
+  // The draft-photo route above only stages photos before a listing exists.
+  app.post("/api/post/:listingId/photos", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId } = req.params as { listingId: string };
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+    if (listing.status === "leased") throw badRequest("This listing has been leased and can no longer be edited");
+
+    const uploadedUrls: string[] = [];
+    for await (const part of req.files()) {
+      const buffer = await part.toBuffer();
+      validateUpload(buffer, { maxBytes: 10 * 1024 * 1024, kind: "image" });
+      uploadedUrls.push(await saveUpload("listing-photos", part.filename, buffer));
+    }
+    if (uploadedUrls.length === 0) throw badRequest("At least one photo is required");
+    if ((listing.photoUrls?.length ?? 0) + uploadedUrls.length > 12) {
+      throw badRequest("A listing can have at most 12 photos");
+    }
+
+    listing.photoUrls = [...(listing.photoUrls ?? []), ...uploadedUrls];
+    if (listing.status === "rejected") {
+      listing.status = "pending_review";
+      listing.rejectionReason = undefined;
+    }
+    await listing.save();
+    reply.send({ success: true, photoUrls: listing.photoUrls });
+  });
+
+  // DELETE /api/post/:listingId/photos/:index — remove one photo from an existing
+  // listing. At least one photo must remain.
+  app.delete("/api/post/:listingId/photos/:index", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId, index } = req.params as { listingId: string; index: string };
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+    if (listing.status === "leased") throw badRequest("This listing has been leased and can no longer be edited");
+
+    const photos = [...(listing.photoUrls ?? [])];
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= photos.length) throw badRequest("Invalid photo index");
+    if (photos.length <= 1) throw badRequest("A listing needs at least one photo — add a new one before removing this");
+    const [removed] = photos.splice(i, 1);
+    listing.photoUrls = photos;
+    if (listing.status === "rejected") {
+      listing.status = "pending_review";
+      listing.rejectionReason = undefined;
+    }
+    await listing.save();
+    void discardFilesIfUnused([removed]);
+    reply.send({ success: true, photoUrls: photos });
+  });
+
+  // POST /api/post/tenancy-agreement — multipart file, staged on the occupant's account.
+  app.post("/api/post/tenancy-agreement", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    const part = await readSingleFilePart(req);
+    if (!part) throw badRequest("A file is required");
+    validateUpload(part.buffer, { maxBytes: 15 * 1024 * 1024, kind: "document" });
+
+    const url = await saveUpload("tenancy-agreements", part.filename, part.buffer);
+    const nameMatch = user.ninVerification?.status === "passed";
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: { "draftAssets.tenancyAgreement": { url, nameMatch } },
+    });
+    void discardFilesIfUnused([user.draftAssets?.tenancyAgreement?.url]); // the one this replaced
+    reply.send({ success: true, url });
+  });
+
+  // POST /api/post/location { lat, lng, accuracyMeters } — staged on the occupant's account.
+  app.post("/api/post/location", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = z
+      .object({ lat: z.number(), lng: z.number(), accuracyMeters: z.number().optional() })
+      .parse(req.body);
+    const user = (req as any).currentUser;
+    const accuracyMeters = body.accuracyMeters ?? 8;
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: { "draftAssets.gps": { lat: body.lat, lng: body.lng, accuracyMeters }, "draftAssets.manualLocation": null },
+    });
+    reply.send({ success: true, accuracyMeters });
+  });
+
+  // POST /api/post/location/manual { state, lga? } — fallback when GPS is unavailable.
+  app.post("/api/post/location/manual", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = z.object({ state: z.string().min(1), lga: z.string().optional() }).parse(req.body);
+    const user = (req as any).currentUser;
+    await UserModel.findByIdAndUpdate(user._id, {
+      $set: { "draftAssets.manualLocation": body, "draftAssets.gps": null },
+    });
+    reply.send({ success: true });
+  });
+
+  // POST /api/post/details — creates the draft Listing, pulling in everything staged
+  // on the occupant's account so far. serviceFee/viewingDeposit/balancePayment are
+  // computed server-side from `price` (B1 fix — see computeFees), never trusted from
+  // the client, and never from the optional/informational `agencyFee`.
+  app.post("/api/post/details", { preHandler: app.authenticate }, async (req, reply) => {
+    const user = (req as any).currentUser;
+    if (user.role === "admin") throw badRequest("Admin accounts can't post listings");
+
+    // A-fix: rate limit listing creation per occupant — previously uncapped, so a
+    // compromised or bad-faith account could spam listings with no friction at all.
+    const since = new Date();
+    since.setHours(since.getHours() - 24);
+    const recentCount = await ListingModel.countDocuments({ occupantId: user._id, createdAt: { $gte: since } });
+    if (recentCount >= env.listingCreationLimitPer24h) {
+      throw badRequest(
+        `You've reached the limit of ${env.listingCreationLimitPer24h} new listings per 24 hours. Try again later.`
+      );
+    }
+
+    const body = z
+      .object({
+        title: z.string().min(1),
+        price: z.number().positive(),
+        agencyFee: z.number().positive().optional(),
+        areaTag: z.string().min(1),
+        bedrooms: z.enum(BEDROOM_TYPES),
+        description: z.string().default(""),
+        tags: z.array(z.string()).default([]),
+      })
+      .parse(req.body);
+
+    const draft = user.draftAssets ?? {};
+    const fees = computeFees({ price: body.price });
+    const savings = body.agencyFee !== undefined ? body.agencyFee - fees.serviceFee : undefined;
+    const moveOutDate = defaultMoveOutDate();
+
+    let location = body.areaTag;
+    let areaTag = body.areaTag;
+    let state = draft.manualLocation?.state;
+    if (draft.gps) {
+      const geocoded = await reverseGeocode(draft.gps.lat, draft.gps.lng);
+      location = geocoded.formattedAddress !== "Unknown location" ? geocoded.formattedAddress : location;
+      areaTag = geocoded.areaTag !== "Unknown area" ? geocoded.areaTag : areaTag;
+      state = geocoded.state ?? state;
+    } else if (draft.manualLocation) {
+      location = [draft.manualLocation.lga, draft.manualLocation.state].filter(Boolean).join(", ");
+    }
+
+    const listing = await ListingModel.create({
+      occupantId: user._id,
+      title: body.title,
+      description: body.description,
+      location,
+      areaTag,
+      state,
+      bedrooms: body.bedrooms,
+      price: body.price,
+      agencyFee: body.agencyFee,
+      serviceFeePercent: env.serviceFeePercentOfRent,
+      serviceFee: fees.serviceFee,
+      viewingDeposit: fees.viewingDeposit,
+      balancePayment: fees.balancePayment,
+      savings,
+      status: "draft",
+      moveOutDate,
+      availableFromLabel: "Available now",
+      tags: body.tags,
+      poster: { name: user.name, ninVerified: user.ninVerified, movingOutLabel: "Moving out soon" },
+      gps: draft.gps ?? undefined,
+      video: draft.video ?? undefined,
+      photoUrls: draft.photos ?? [],
+      tenancyAgreement: draft.tenancyAgreement ?? undefined,
+      onboardingConsent: user.onboardingConsent ?? [],
+      lifecycle: { checkInDueAt: computeCheckInDueDate(moveOutDate), reconfirmed: true },
+    });
+
+    reply.send({ success: true, listingId: listing._id.toString() });
+  });
+
+  // POST /api/post/:listingId/inspection-slots { slots: string[] } — each entry is an
+  // ISO datetime (from a real date+time picker on the frontend, not free text). The
+  // display label is derived here, in Africa/Lagos time, so it's never left to
+  // whatever the occupant happened to type.
+  app.post("/api/post/:listingId/inspection-slots", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId } = req.params as { listingId: string };
+    const { slots, append } = z
+      .object({ slots: z.array(z.string().datetime()).min(1), append: z.boolean().optional() })
+      .parse(req.body);
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+
+    const now = new Date();
+    const formatter = new Intl.DateTimeFormat("en-NG", {
+      timeZone: "Africa/Lagos",
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    const parsed = slots.map((iso) => new Date(iso));
+    if (parsed.some((d) => d.getTime() <= now.getTime())) {
+      throw badRequest("Inspection slots must be in the future");
+    }
+
+    const fresh = parsed.map((datetime) => ({
+      label: formatter.format(datetime),
+      datetime,
+      status: "open",
+    }));
+    // Booked slots always survive (someone is coming). `append` keeps existing open
+    // slots too; otherwise the open slots are replaced by the new list.
+    const kept = listing.inspectionSlots.filter((s) => s.status === "booked" || append);
+    listing.inspectionSlots = [...kept, ...fresh] as any;
+    // A new slot is always open and in the future (checked above), so adding any
+    // slot here means the "no open dates" condition no longer holds — clear the
+    // reminder cooldown so a FUTURE expiry gets a fresh notification rather than
+    // waiting out whatever was left of the 7-day window from last time.
+    listing.slotsExpiredNotifiedAt = undefined;
+    await listing.save();
+    reply.send({ success: true });
+  });
+
+  // A listing can't go to review (or be paid for) until the poster's phone is
+  // verified: renters and staff need a number that works. Sign-in lets people skip
+  // adding one; this is where it's enforced. Checked before payment so nobody pays
+  // the commitment fee and then gets stuck.
+  const PHONE_REQUIRED_MESSAGE = "Verify your phone number before submitting a listing.";
+  function requireVerifiedPhone(user: { phoneVerified?: boolean }) {
+    if (!user.phoneVerified) throw new HttpError(403, PHONE_REQUIRED_MESSAGE);
+  }
+
+  // POST /api/post/:listingId/commitment-fee — flat ₦1,000, non-refundable (doc §3).
+  // Paid via Paystack; commitmentFeePaid flips true once the webhook confirms payment.
+  app.post("/api/post/:listingId/commitment-fee", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId } = req.params as { listingId: string };
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+    requireVerifiedPhone(user);
+
+    const init = await initializeTransaction({
+      email: user.email,
+      amountKobo: env.occupantCommitmentFee * 100,
+      metadata: { type: "commitment_fee", listingId: listing._id.toString() },
+      callbackUrl: `${resolveClientOrigin(req)}/post/review?listingId=${listing._id.toString()}`,
+    });
+    reply.send({ success: true, authorizationUrl: init.data.authorization_url, reference: init.data.reference });
+  });
+
+  // POST /api/post/:listingId/submit — moves the draft into pending_review once the
+  // full checklist passes; admin approval (POST /api/admin/listings/:id/approve) is
+  // the only path from there to `live`.
+  app.post("/api/post/:listingId/submit", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId } = req.params as { listingId: string };
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+    if (listing.status !== "draft") throw badRequest("This listing has already been submitted");
+    requireVerifiedPhone(user);
+
+    assertReadyForReview(listing);
+    listing.status = "pending_review";
+    await listing.save();
+    const { subject, html } = listingSubmittedEmail({ occupantName: user.name, listingTitle: listing.title });
+    await sendEmail({ to: user.email, subject, html });
+    reply.send({ success: true });
+  });
+
+  // GET /api/post/my-listings — every listing this occupant has posted, regardless
+  // of status (draft/pending_review/live/rejected/leased). Always returned with full
+  // owner-level detail (see toListingDTO's isOwner handling) since it's their own data.
+  app.get("/api/post/my-listings", { preHandler: app.authenticate }, async (req) => {
+    const user = (req as any).currentUser;
+    const listings = await ListingModel.find({ occupantId: user._id }).sort({ createdAt: -1 });
+    const counts = await Promise.all(
+      listings.map((l) => ApplicationModel.countDocuments({ listingId: l._id.toString() }))
+    );
+    return listings.map((l, i) =>
+      toListingDTO(l, { applicantsCount: counts[i], isRegistered: true, isOwner: true })
+    );
+  });
+
+  // PATCH /api/post/:listingId — edit an already-created listing. Only the fields a
+  // poster would plausibly need to correct after the fact; photos/tenancy doc/location
+  // go through their own dedicated upload routes above, not this one. Editing a
+  // rejected listing moves it back to pending_review automatically so fixing the
+  // problem and resubmitting is one step, not two.
+  app.patch("/api/post/:listingId", { preHandler: app.authenticate }, async (req, reply) => {
+    const { listingId } = req.params as { listingId: string };
+    const user = (req as any).currentUser;
+    const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
+    if (!listing) throw notFound("Listing not found");
+    if (listing.status === "leased") {
+      throw badRequest("This listing has already been leased and can no longer be edited");
+    }
+
+    const body = z
+      .object({
+        title: z.string().min(1).optional(),
+        price: z.number().positive().optional(),
+        agencyFee: z.number().positive().optional(),
+        areaTag: z.string().min(1).optional(),
+        bedrooms: z.enum(BEDROOM_TYPES).optional(),
+        description: z.string().optional(),
+        tags: z.array(z.string()).optional(),
+      })
+      .parse(req.body);
+
+    // Changing the rent used to leave the service fee, deposit and balance worked out
+    // from the OLD rent, so renters saw one price and were charged on another. Fees
+    // are now recomputed. While someone has an open application, the rent is locked:
+    // they agreed to the fee shown when they applied.
+    const oldPrice = listing.price;
+    const priceChanged = body.price !== undefined && body.price !== oldPrice;
+    if (priceChanged) {
+      const openApplications = await ApplicationModel.countDocuments({
+        listingId: listing._id,
+        status: { $in: ["awaiting_inspection", "proceeding"] },
+      });
+      if (openApplications > 0) {
+        throw conflict(
+          "The rent can't change while renters have open applications on this listing. Contact support if it has to."
+        );
+      }
+    }
+
+    Object.assign(listing, body);
+    if (priceChanged) {
+      const fees = computeFees({ price: listing.price });
+      listing.serviceFee = fees.serviceFee;
+      listing.viewingDeposit = fees.viewingDeposit;
+      listing.balancePayment = fees.balancePayment;
+    }
+    if (priceChanged || body.agencyFee !== undefined) {
+      listing.savings = listing.agencyFee !== undefined ? listing.agencyFee - listing.serviceFee : undefined;
+    }
+    if (listing.status === "rejected") {
+      listing.status = "pending_review";
+      listing.rejectionReason = undefined;
+    }
+    await listing.save();
+    if (priceChanged && listing.status === "live") {
+      void alertWatchlistPriceChange(listing, oldPrice, listing.price);
+    }
+    reply.send({ success: true });
+  });
+}

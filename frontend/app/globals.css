@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+ * HouseHunter design tokens.
+ *
+ * One file decides how the whole app looks. Colors, type sizes, radii and the
+ * dark theme are all defined here; components use the utility names generated
+ * from them (bg-primary, text-muted, text-body, rounded-card...) and never
+ * hard-code a value.
+ *
+ * Every text color below was checked against the background it sits on and
+ * passes WCAG AA (4.5:1) at body sizes. The old values failed in several
+ * places, most visibly the amber price (2.6:1) and grey nav labels (2.5:1).
+ * ========================================================================== */
+
+:root {
+  /* ---- Brand ---- */
+  --color-primary: #3F6614;        /* buttons, active states: white text 6.7:1 */
+  --color-primary-hover: #33550F;
+  --color-on-primary: #FFFFFF;
+  --color-primary-soft: #E5EDD6;   /* chips, success callouts */
+  --color-primary-ink: #2E4A0E;    /* text on primary-soft */
+  --color-accent: #E08A00;         /* amber FILLS only: badges, dots, highlights */
+  --color-accent-hover: #BF7400;
+  --color-on-accent: #1A1A1A;
+  --color-accent-soft: #FBF1DE;
+  --color-accent-ink: #8A5300;     /* amber TEXT, e.g. prices: 6.1:1 on card */
+
+  /* ---- Surfaces & text ---- */
+  --color-ink: #1A1A1A;
+  --color-muted: #5C5F63;          /* secondary text: 6.2:1 on card, 5.5:1 on paper */
+  --color-paper: #F3EDE1;          /* page background */
+  --color-paper-2: #EAE2D2;
+  --color-card: #FDFBF7;           /* raised surfaces */
+  --color-field: #FFFFFF;          /* inputs */
+  --color-line: rgba(23, 24, 28, 0.12);
+  --color-line-admin: rgba(23, 24, 28, 0.10);
+  --color-red: #B3261E;            /* danger text/fills: 6.0:1 on card */
+  --color-red-soft: #FBEAE9;
+  --color-navy: #0D2436;           /* admin sidebar only */
+  --color-grey: #5C5F63;           /* legacy name, now identical to muted */
+  --color-scrim: rgba(21, 22, 18, 0.45);
+
+  /* ---- Legacy names, aliased so pages not yet migrated pick up the new palette ---- */
+  --color-blue: var(--color-primary);
+  --color-blue-deep: var(--color-primary-hover);
+  --color-green: var(--color-primary);
+  --color-green-accent: var(--color-primary);
+  --color-amber: var(--color-accent);
+  --color-green-soft: var(--color-primary-soft);
+  --color-amber-soft: var(--color-accent-soft);
+  --color-blue-soft: var(--color-primary-soft);
+
+  --font-display: var(--font-fraunces);
+  --font-body: var(--font-inter);
+  --font-data: var(--font-inter); /* Plex Mono retired: two families, not three */
+}
+
+/* ---- Dark theme ----------------------------------------------------------
+ * Opt-in for now: applied when <html data-theme="dark">. Not switched on from the
+ * OS setting yet, because pages that haven't been migrated still contain a few
+ * hard-coded whites (bg-white, text-white on photos) that need checking first.
+ * Turn on per-device from Profile > Appearance when NEXT_PUBLIC_DARK_MODE_PREVIEW
+ * is "true". When every page is migrated, wrap this block in
+ * @media (prefers-color-scheme: dark) to make it automatic.
+ * ------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  --color-primary: #A3CB62;
+  --color-primary-hover: #B4D77A;
+  --color-on-primary: #151612;
+  --color-primary-soft: #2C3323;
+  --color-primary-ink: #C8E39A;
+  --color-accent-ink: #F2A945;
+  --color-accent-soft: #3A2E1A;
+  --color-ink: #EEEAE0;
+  --color-muted: #A8AAA2;
+  --color-paper: #151612;
+  --color-paper-2: #1A1B17;
+  --color-card: #1E201B;
+  --color-field: #24271F;
+  --color-line: rgba(255, 255, 255, 0.10);
+  --color-red: #F2B8B5;
+  --color-red-soft: #3B1F1D;
+  --color-grey: #A8AAA2;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-primary-ink: var(--color-primary-ink);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-on-accent: var(--color-on-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-ink: var(--color-accent-ink);
+
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+  --color-paper: var(--color-paper);
+  --color-paper-2: var(--color-paper-2);
+  --color-card: var(--color-card);
+  --color-field: var(--color-field);
+  --color-scrim: var(--color-scrim);
+  --color-blue: var(--color-blue);
+  --color-blue-deep: var(--color-blue-deep);
+  --color-green: var(--color-green);
+  --color-green-accent: var(--color-green-accent);
+  --color-amber: var(--color-amber);
+  --color-red: var(--color-red);
+  --color-navy: var(--color-navy);
+  --color-green-soft: var(--color-green-soft);
+  --color-amber-soft: var(--color-amber-soft);
+  --color-red-soft: var(--color-red-soft);
+  --color-blue-soft: var(--color-blue-soft);
+  --color-grey: var(--color-grey);
+  --color-line: var(--color-line);
+  --color-line-admin: var(--color-line-admin);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-data: var(--font-data);
+
+  /* ---- Type scale: six steps, nothing below 12px ----
+   * text-caption 12 · text-meta 14 · text-body 16 · text-title 20 · text-heading 24 · text-display 32
+   * Replaces ~15 hand-typed sizes (11px, 11.5px, 12.5px, 13.5px...). Body is 16px,
+   * which is also what stops iOS Safari zooming the page when an input is tapped. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-meta: 0.875rem;
+  --text-meta--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.75rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.95rem;
+  --text-display: 2rem;
+  --text-display--line-height: 2.4rem;
+
+  /* ---- Radii ---- */
+  --radius-control: 14px; /* inputs, buttons */
+  --radius-card: 20px;    /* cards, panels */
+  --radius-sheet: 28px;   /* bottom sheets */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Visible keyboard focus everywhere; mouse and touch clicks don't show the ring. */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---- Safe areas ----
+ * The app runs full-screen when installed to an iPhone home screen
+ * (appleWebApp.capable), where content would otherwise sit under the notch and
+ * the home bar. Needs viewport-fit=cover, set in app/layout.tsx. */
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.pb-safe-lg { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+/* Hide scrollbars on horizontally-scrolling chip rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Press feedback for tappable cards and buttons. */
+.pressable {
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.pressable:active {
+  transform: scale(0.985);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgba(23, 24, 28, 0.06), 0 18px 36px -16px rgba(23, 24, 28, 0.28);
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.animate-skeleton {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-sheet-up {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* iOS Safari zooms the whole page when a text field under 16px is focused, and
+ * doesn't zoom back out. This keeps every field at 16px or more on phones and
+ * tablets, whatever size a page's own classes ask for. Unlayered, so it wins
+ * over Tailwind's utility layer without needing !important. */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

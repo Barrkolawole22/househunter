@@ -1,0 +1,57 @@
+# HouseHunter: files that must never go to GitHub (batch 22)
+
+# Secrets: settings files and their backups
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Installed packages and build output
+node_modules/
+**/node_modules/
+frontend/.next/
+frontend/out/
+backend/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# User uploads and database backups (people's photos, NINs and documents)
+backend/uploads/
+uploads/
+backend/backups/
+backups/
+
+# Backups, temp files and old batch helpers
+*.bak
+*.bak[0-9]*
+*.bak-*
+*.orig
+*.rej
+*.tmp
+*.temp
+*~
+_old_backups/
+_to_delete/
+*.zip
+househunter-inspect-report.txt
+inspect-report.txt
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local scratch/test folders
+.scratch/
+
+# Batch readmes (instructions for applying zips, not part of the app)
+BATCH-*-README.txt

@@ -1,0 +1,26 @@
+# Runs on every push and pull request: type-check and production build.
+# Lint runs too but doesn't fail the build yet: 21 lint errors predate the redesign
+# (React Compiler rules like set-state-in-effect). Fix them, then delete
+# `continue-on-error` so new ones can't creep in.
+name: frontend-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: https://api.example.invalid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+        continue-on-error: true
+      - run: npm run build

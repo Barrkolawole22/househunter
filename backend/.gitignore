@@ -1,0 +1,22 @@
+node_modules/
+dist/
+
+# Every .env variant, not just the bare name. The old rule listed `.env` and
+# `.env.local` only, so the real-secret copies left by the editor backup scheme
+# (.env.bak-20261104-151237 and friends) were NOT ignored and would have been
+# committed on the first `git add .`.
+.env
+.env.*
+!.env.example
+
+# Local DB dumps written by services/backupService.ts - these contain live user data.
+backups/
+
+# Uploaded user files (tenancy agreements, dispute evidence, avatars, photos).
+uploads/
+
+*.log
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db

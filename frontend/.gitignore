@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+
+# Every .env variant, not just the bare name - see the backend .gitignore for why.
+.env
+.env.*
+!.env.example
+
+*.log
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
+tsconfig.tsbuildinfo
+next-env.d.ts
