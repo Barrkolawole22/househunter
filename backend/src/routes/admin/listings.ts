@@ -9,6 +9,8 @@ import { env } from "../../config/env.js";
 import { sendEmail, listingApprovedEmail, listingRejectedEmail } from "../../services/email.js";
 import { alertSavedSearchMatches } from "../../services/savedSearchService.js";
 import { takeDownListing } from "../../services/adminActions.js";
+import { listingMediaSet } from "../../services/listingService.js";
+import { isLivePin, listingFlags, reviewItems } from "../../utils/liveMedia.js";
 import { literalContains } from "../../utils/sanitize.js";
 
 export default async function adminListingsRoutes(app: FastifyInstance) {
@@ -80,6 +82,22 @@ export default async function adminListingsRoutes(app: FastifyInstance) {
     const listing = await ListingModel.findById(id);
     if (!listing) throw notFound("Listing not found");
     const occupant = await UserModel.findById(listing.occupantId);
+    const mediaItems = reviewItems({ ...listingMediaSet(listing), uploadedVideoId: listing.uploadedVideo?.streamId });
+    // Real GPS readings almost never match to the metre twice, so exact repeats across
+    // different posters suggest a location-faking app.
+    const points = [
+      ...(isLivePin(listing.gps) ? [{ lat: listing.gps.lat, lng: listing.gps.lng }] : []),
+      ...mediaItems.filter((i) => i.lat !== undefined).map((i) => ({ lat: i.lat!, lng: i.lng! })),
+    ];
+    const othersAtSamePoint = points.length
+      ? await ListingModel.countDocuments({
+          occupantId: { $ne: listing.occupantId },
+          $or: points.flatMap((p) => [
+            { "gps.lat": p.lat, "gps.lng": p.lng },
+            { mediaMeta: { $elemMatch: { lat: p.lat, lng: p.lng } } },
+          ]),
+        })
+      : 0;
     return {
       ...toListingDTO(listing, {
         isRegistered: true,
@@ -106,6 +124,9 @@ export default async function adminListingsRoutes(app: FastifyInstance) {
         videoStreamId: listing.video?.streamId,
         videoUrl: listing.video?.url,
         gpsAccuracy: listing.gps?.accuracyMeters,
+        pinLive: isLivePin(listing.gps),
+        mediaItems,
+        locationFlags: listingFlags(mediaItems, othersAtSamePoint),
         landlordConfirmed: listing.landlordConfirmed,
         // Approval refuses a poster whose phone isn't verified (see approve below);
         // shown here so staff see why before they click. Batch 16.

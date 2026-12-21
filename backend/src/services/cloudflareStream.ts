@@ -13,7 +13,7 @@ export function isVideoUploadConfigured(): boolean {
 
 export async function uploadVideoBuffer(buffer: Buffer, filename: string) {
   const form = new FormData();
-  form.append("file", new Blob([buffer]), filename);
+  form.append("file", new Blob([new Uint8Array(buffer)]), filename);
 
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.cfAccountId}/stream`, {
     method: "POST",

@@ -69,7 +69,11 @@ export function toListingDTO(
     // Precise street-level address withheld until the renter has viewing access —
     // areaTag (general neighborhood) is always shown, to everyone.
     location: hasViewingAccess ? listing.location : "",
-    gps: hasViewingAccess ? listing.gps : undefined,
+    // The pin only: capture times and the per-photo location records are staff-only.
+    gps:
+      hasViewingAccess && listing.gps
+        ? { lat: listing.gps.lat, lng: listing.gps.lng, accuracyMeters: listing.gps.accuracyMeters }
+        : undefined,
     areaTag: listing.areaTag,
     state: listing.state,
     bedrooms: listing.bedrooms,

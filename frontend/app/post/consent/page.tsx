@@ -57,7 +57,7 @@ function ConsentPage() {
   const handleContinue = async () => {
     setSubmitting(true);
     await submitOnboardingConsent(Array.from(checked));
-    router.push("/post/photos");
+    router.push("/post/location");
   };
 
   return (

@@ -1,4 +1,5 @@
 import { Schema, model, Types } from "mongoose";
+import type { MediaMeta } from "../utils/liveMedia.js";
 import { BEDROOM_TYPES, type BedroomType } from "../utils/listingTaxonomy.js";
 
 export type ListingStatus =
@@ -54,9 +55,11 @@ export interface IListing {
   tags: string[];
   occupied: boolean;
   poster: { name: string; ninVerified: boolean; movingOutLabel: string };
-  gps?: { lat: number; lng: number; accuracyMeters: number };
+  gps?: { lat: number; lng: number; accuracyMeters: number; capturedAt?: Date }; // capturedAt = taken live
   video?: { streamId: string; url: string; durationLabel: string }; // optional for now, see photoUrls
   photoUrls: string[]; // primary listing media until video is re-enabled in the flow
+  uploadedVideo?: { streamId: string; url: string; durationLabel: string }; // from the gallery
+  mediaMeta: MediaMeta[]; // live/uploaded record per photo and video; staff only
   tenancyAgreement?: { url: string; nameMatch: boolean };
   landlordConfirmed: boolean;
   landlordCallLog: ICallLogEntry[];
@@ -106,6 +109,20 @@ const callLogSchema = new Schema<ICallLogEntry>({
   loggedAt: { type: Date, default: () => new Date() },
 });
 
+export const mediaMetaSchema = new Schema<MediaMeta>(
+  {
+    key: { type: String, required: true },
+    kind: { type: String, enum: ["photo", "video"], required: true },
+    source: { type: String, enum: ["live", "uploaded"], required: true },
+    lat: Number,
+    lng: Number,
+    accuracyMeters: Number,
+    capturedAt: Date,
+    addedAt: { type: Date, default: () => new Date() },
+  },
+  { _id: false }
+);
+
 const listingSchema = new Schema<IListing>(
   {
     occupantId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
@@ -143,12 +160,19 @@ const listingSchema = new Schema<IListing>(
       lat: Number,
       lng: Number,
       accuracyMeters: Number,
+      capturedAt: Date,
     },
     video: {
       streamId: String,
       url: String,
       durationLabel: String,
     },
+    uploadedVideo: {
+      streamId: String,
+      url: String,
+      durationLabel: String,
+    },
+    mediaMeta: { type: [mediaMetaSchema], default: [] },
     photoUrls: { type: [String], default: [] },
     tenancyAgreement: {
       url: String,
@@ -181,6 +205,7 @@ listingSchema.index({ status: 1, state: 1, bedrooms: 1 });
 // Sort orders offered by GET /api/listings/search (newest, cheapest, priciest).
 listingSchema.index({ status: 1, createdAt: -1 });
 listingSchema.index({ status: 1, price: 1 });
+listingSchema.index({ "gps.lat": 1, "gps.lng": 1 }); // staff "same coordinates" flag
 
 export const ListingModel = model<IListing>("Listing", listingSchema);
 

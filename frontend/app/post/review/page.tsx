@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { RequireAuth } from "@/components/app/RequireAuth";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
 import { payCommitmentFee, submitListingForReview } from "@/lib/api/post";
 import { verifyPayment } from "@/lib/api/wallet";
@@ -51,8 +52,8 @@ function ReviewContent() {
     try {
       const res = await payCommitmentFee(listingId);
       window.location.href = res.authorizationUrl; // actually go to Paystack checkout
-    } catch {
-      setError("Couldn't start payment. Try again.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't start payment. Try again.");
       setPaying(false);
     }
   };
@@ -121,7 +122,14 @@ function ReviewContent() {
       </div>
 
       {error && (
-        <div className="mx-5 mb-4 rounded-2xl bg-red-soft px-3.5 py-3 text-meta text-red">{error}</div>
+        <div role="alert" className="mx-5 mb-4 rounded-2xl bg-red-soft px-3.5 py-3 text-meta text-red">
+          {error}
+          {/camera|live|pin/i.test(error) && (
+            <Link href={`/post/photos?listingId=${encodeURIComponent(listingId)}`} className="mt-1 block font-semibold underline">
+              Add live photos and video
+            </Link>
+          )}
+        </div>
       )}
 
       {feePaid && (

@@ -18,7 +18,7 @@ function TenancyAgreementPage() {
     if (!file) return;
     setUploading(true);
     await uploadTenancyAgreement(file);
-    router.push("/post/location");
+    router.push("/post/listing-details");
   };
 
   return (
@@ -36,7 +36,7 @@ function TenancyAgreementPage() {
       }
     >
       <div className="px-5 pt-5">
-        <StepProgress step={2} total={5} />
+        <StepProgress step={3} total={5} />
         <div className="mb-2 font-display text-heading font-semibold tracking-tight">Upload your tenancy agreement</div>
         <div className="mb-5 text-body leading-relaxed text-muted">
           This confirms you&apos;re a real, current tenant of the property — not the landlord, and

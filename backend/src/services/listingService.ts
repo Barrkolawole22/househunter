@@ -1,6 +1,16 @@
 import { IListing, isVerificationComplete, ListingModel } from "../models/Listing.js";
 import { env } from "../config/env.js";
 import { badRequest } from "../utils/errors.js";
+import { liveMediaProblem, type MediaSet } from "../utils/liveMedia.js";
+
+export function listingMediaSet(listing: IListing): MediaSet {
+  return {
+    pin: listing.gps,
+    photoUrls: listing.photoUrls ?? [],
+    videoId: listing.video?.streamId,
+    meta: listing.mediaMeta ?? [],
+  };
+}
 
 /**
  * Fee model (as specified by the founder):
@@ -62,4 +72,6 @@ export function assertReadyForReview(listing: IListing) {
   if (!isVerificationComplete(listing)) {
     throw badRequest("A tenancy agreement and at least one photo are required before submitting");
   }
+  const media = liveMediaProblem(listingMediaSet(listing));
+  if (media) throw badRequest(media);
 }

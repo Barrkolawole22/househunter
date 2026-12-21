@@ -25,8 +25,8 @@ async function fileInUse(url: string): Promise<boolean> {
 
 async function videoInUse(streamId: string): Promise<boolean> {
   const [listing, draft] = await Promise.all([
-    ListingModel.exists({ "video.streamId": streamId }),
-    UserModel.exists({ "draftAssets.video.streamId": streamId }),
+    ListingModel.exists({ $or: [{ "video.streamId": streamId }, { "uploadedVideo.streamId": streamId }] }),
+    UserModel.exists({ $or: [{ "draftAssets.video.streamId": streamId }, { "draftAssets.uploadedVideo.streamId": streamId }] }),
   ]);
   return Boolean(listing || draft);
 }
@@ -59,10 +59,10 @@ export async function discardVideoIfUnused(streamId: string | undefined | null):
 }
 
 /** Everything a draft holds, so it can be passed to the discard helpers once cleared. */
-export function draftFiles(draft: any): { urls: string[]; streamId?: string } {
+export function draftFiles(draft: any): { urls: string[]; streamIds: string[] } {
   return {
     urls: [...(draft?.photos ?? []), draft?.tenancyAgreement?.url].filter(Boolean),
-    streamId: draft?.video?.streamId,
+    streamIds: [draft?.video?.streamId, draft?.uploadedVideo?.streamId].filter(Boolean),
   };
 }
 
@@ -76,7 +76,7 @@ export async function sweepAbandonedDrafts(days = 30, now = new Date()): Promise
   const cutoff = new Date(now.getTime() - days * 24 * 3600_000);
   const stale = await ListingModel.find(
     { status: "draft", createdAt: { $lt: cutoff }, commitmentFeePaid: { $ne: true } },
-    { photoUrls: 1, tenancyAgreement: 1, video: 1 }
+    { photoUrls: 1, tenancyAgreement: 1, video: 1, uploadedVideo: 1 }
   ).lean();
 
   let files = 0;
@@ -84,7 +84,9 @@ export async function sweepAbandonedDrafts(days = 30, now = new Date()): Promise
   for (const listing of stale) {
     await ListingModel.deleteOne({ _id: listing._id, status: "draft" });
     files += await discardFilesIfUnused([...(listing.photoUrls ?? []), listing.tenancyAgreement?.url]);
-    if (await discardVideoIfUnused(listing.video?.streamId)) videos++;
+    for (const id of [listing.video?.streamId, listing.uploadedVideo?.streamId]) {
+      if (await discardVideoIfUnused(id)) videos++;
+    }
   }
   return { listings: stale.length, files, videos };
 }

@@ -194,20 +194,47 @@ export function ListingReviewPanel({ id }: { id: string }) {
           </div>
           <div className="rounded-[14px] border border-line-admin bg-white p-4">
             <div className="mb-3 text-meta font-semibold">Media checklist</div>
-            <CheckLine ok={v.photoUrls.length > 0}>
-              {v.photoUrls.length > 0 ? `${v.photoUrls.length} photo(s) uploaded` : "No photos uploaded"}
-            </CheckLine>
-            {v.photoUrls.length > 0 && (
-              <div className="mb-3 grid grid-cols-4 gap-1.5">
-                {v.photoUrls.map((url) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={resolveUploadUrl(url)} alt="" className="aspect-square rounded-lg object-cover" />
-                ))}
+            {v.locationFlags?.map((flag) => (
+              <div key={flag} role="alert" className="mb-2 rounded-lg bg-red-soft px-3 py-2 text-caption font-semibold text-red">
+                {flag}
               </div>
-            )}
-            {v.videoUrl && (
-              <CheckLine ok={true}>Walkthrough video also provided (optional)</CheckLine>
-            )}
+            ))}
+            {!v.mediaItems?.length && <CheckLine ok={false}>No photos or video</CheckLine>}
+            <ul className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {v.mediaItems?.map((item) => (
+                <li key={item.url ?? item.videoId} className="rounded-lg border border-line-admin p-1.5 text-caption">
+                  {item.url ? (
+                    <a href={resolveUploadUrl(item.url)} target="_blank" rel="noopener noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={resolveUploadUrl(item.url)} alt="Listing photo" className="aspect-square w-full rounded-md object-cover" />
+                    </a>
+                  ) : (
+                    <a
+                      href={`https://iframe.videodelivery.net/${item.videoId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex aspect-square items-center justify-center rounded-md bg-paper font-semibold text-blue underline"
+                    >
+                      Play video
+                    </a>
+                  )}
+                  <div className={`mt-1 font-semibold ${item.source === "live" ? "text-green" : "text-accent-ink"}`}>
+                    {item.source === "live" ? "Live" : "Uploaded"}
+                  </div>
+                  {item.source === "live" && (
+                    <div className="text-muted">
+                      {item.distanceMeters ?? "?"} m from pin, accurate to {Math.round(item.accuracyMeters ?? 0)} m
+                      <br />
+                      {item.capturedAt &&
+                        new Date(item.capturedAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" })}
+                    </div>
+                  )}
+                  {item.flags.map((flag) => (
+                    <div key={flag} className="font-semibold text-red">{flag}</div>
+                  ))}
+                </li>
+              ))}
+            </ul>
             <CheckLine ok={!!v.tenancyDocumentUrl}>
               {v.tenancyDocumentUrl ? (
                 <a
@@ -222,8 +249,8 @@ export function ListingReviewPanel({ id }: { id: string }) {
                 "Tenancy agreement missing"
               )}
             </CheckLine>
-            <CheckLine ok={!!v.gpsAccuracy && v.gpsAccuracy <= 50}>
-              GPS pin set{v.gpsAccuracy ? `, accuracy ~${Math.round(v.gpsAccuracy)}m` : ""}
+            <CheckLine ok={Boolean(v.pinLive)}>
+              {v.pinLive ? "Live GPS pin" : "No live GPS pin"}{v.gpsAccuracy ? `, accuracy ~${Math.round(v.gpsAccuracy)}m` : ""}
             </CheckLine>
           </div>
         </div>

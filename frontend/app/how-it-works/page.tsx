@@ -222,9 +222,13 @@ export default async function HowItWorksPage() {
             </Step>
             <Step n={3} title="Add the details">
               <p>
-                The rent, bedrooms, area and the date you&apos;re leaving; clear photos of every room; the location (a GPS
-                pin taken at the property, or the state and area); and your tenancy agreement, which is kept private and
-                only seen by our team. A video walk-through is optional.
+                The rent, bedrooms and area, and your tenancy agreement, which is kept private and only seen by our team.
+              </p>
+              <p>
+                <strong>Do this at the property.</strong> You pin its location, then take at least 3 photos and 1 video with
+                the in-app camera, within 150 m of the pin and with location on. After that you can also add photos or a
+                video from your gallery. Open HouseHunter in Chrome or Safari: the browser inside WhatsApp or Instagram
+                can block the camera.
               </p>
             </Step>
             <Step n={4} title="Choose your inspection times">

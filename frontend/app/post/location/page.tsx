@@ -1,176 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { StepProgress } from "@/components/ui/StepProgress";
-import { useRouter } from "next/navigation";
 import { AppScreen } from "@/components/app/AppScreen";
-import { confirmPinLocation, confirmManualLocation } from "@/lib/api/post";
-import { PinIcon, WarningIcon, CrosshairIcon } from "@/components/icons/Icons";
-import { StateSelect } from "@/components/ui/StateSelect";
-import { RealMap } from "@/components/app/RealMap";
 import { RequireAuth } from "@/components/app/RequireAuth";
+import { RealMap } from "@/components/app/RealMap";
+import { confirmPinLocation, getMediaStatus } from "@/lib/api/post";
+import { getFix, type Fix } from "@/lib/geo";
+import { PinIcon, WarningIcon, CrosshairIcon } from "@/components/icons/Icons";
 
-type GpsState = "idle" | "requesting" | "granted" | "denied" | "unsupported";
+const MAX_ACCURACY = 100; // the server enforces the same figure
 
 function PostLocationPage() {
   const router = useRouter();
-  const [gpsState, setGpsState] = useState<GpsState>("idle");
-  const [coords, setCoords] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
-  const [selectedState, setSelectedState] = useState<string | null>(null);
-  const [lga, setLga] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const listingId = useSearchParams().get("listingId") ?? undefined;
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [takenAt, setTakenAt] = useState(0);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const good = Boolean(fix && fix.accuracy <= MAX_ACCURACY);
 
-  const requestGps = () => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setGpsState("unsupported");
-      return;
+  const locate = async () => {
+    setError("");
+    setBusy("Getting your location…");
+    try {
+      const next = await getFix(MAX_ACCURACY);
+      setFix(next);
+      setTakenAt(performance.now());
+      if (next.accuracy > MAX_ACCURACY) {
+        setError(`Only accurate to ${Math.round(next.accuracy)} m. Move near a window or outside and try again.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't get your location.");
+    } finally {
+      setBusy("");
     }
-    setGpsState("requesting");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy),
-        });
-        setGpsState("granted");
-      },
-      () => {
-        setGpsState("denied");
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   };
 
-  const handleContinueGps = async () => {
-    if (!coords) return;
-    setSubmitting(true);
-    await confirmPinLocation(coords.lat, coords.lng);
-    router.push("/post/listing-details");
+  const confirm = async () => {
+    if (!fix || !good) return;
+    setError("");
+    setBusy("Saving the pin…");
+    try {
+      // The server's clock, so a wrong phone clock doesn't get the pin rejected.
+      const sentAt = performance.now();
+      const { serverNow } = await getMediaStatus(listingId);
+      await confirmPinLocation({
+        lat: fix.lat,
+        lng: fix.lng,
+        accuracyMeters: fix.accuracy,
+        capturedAt: Math.round(serverNow - (sentAt - takenAt)),
+        listingId,
+      });
+      router.push(listingId ? `/post/photos?listingId=${encodeURIComponent(listingId)}` : "/post/photos");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save the pin.");
+      setBusy("");
+    }
   };
-
-  const handleContinueManual = async () => {
-    if (!selectedState) return;
-    setSubmitting(true);
-    await confirmManualLocation(selectedState, lga.trim() || undefined);
-    router.push("/post/listing-details");
-  };
-
-  const showManualFallback = gpsState === "denied" || gpsState === "unsupported";
 
   return (
     <AppScreen
       cta={
         <div className="pb-safe border-t border-line bg-card/95 px-5 pt-3.5 backdrop-blur-lg">
-          {gpsState === "granted" ? (
-            <button
-              onClick={handleContinueGps}
-              disabled={submitting}
-              className="pressable w-full rounded-[var(--radius-control)] bg-primary py-3.5 text-center text-body font-semibold text-on-primary disabled:opacity-60 min-h-[52px] hover:bg-primary-hover"
-            >
-              {submitting ? "Confirming…" : "Allow location & confirm pin"}
-            </button>
-          ) : showManualFallback ? (
-            <button
-              onClick={handleContinueManual}
-              disabled={submitting || !selectedState}
-              className="pressable w-full rounded-[var(--radius-control)] bg-primary py-3.5 text-center text-body font-semibold text-on-primary disabled:opacity-60 min-h-[52px] hover:bg-primary-hover"
-            >
-              {submitting ? "Confirming…" : "Confirm without GPS"}
-            </button>
-          ) : (
-            <button
-              onClick={requestGps}
-              disabled={gpsState === "requesting"}
-              className="pressable w-full rounded-[var(--radius-control)] bg-primary py-3.5 text-center text-body font-semibold text-on-primary disabled:opacity-60 min-h-[52px] hover:bg-primary-hover"
-            >
-              {gpsState === "requesting" ? "Requesting…" : "Allow location & confirm pin"}
+          <button
+            onClick={good ? confirm : locate}
+            disabled={Boolean(busy)}
+            className="pressable min-h-[52px] w-full rounded-[var(--radius-control)] bg-primary py-3.5 text-body font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60"
+          >
+            {busy || (good ? "Confirm this pin" : "I'm at the property, get my location")}
+          </button>
+          {good && !busy && (
+            <button onClick={locate} className="mt-1 min-h-11 w-full text-body font-medium text-primary">
+              Try again
             </button>
           )}
         </div>
       }
     >
       <div className="px-5 pt-5">
-        <StepProgress step={3} total={5} />
-        <div className="mb-2 font-display text-heading font-semibold tracking-tight">Confirm the exact location</div>
-        <div className="mb-5 text-body leading-relaxed text-muted">
-          Allow location access so we can pin this property precisely on the map for verified
-          renters, anywhere in Nigeria.
-        </div>
+        {!listingId && <StepProgress step={1} total={5} />}
+        <h1 className="mb-2 font-display text-heading font-semibold tracking-tight">Pin the property</h1>
+        <p className="mb-5 text-body leading-relaxed text-muted">
+          Do this while you&apos;re there. Your photos and video must be taken within 150 m of this pin, and it can&apos;t be
+          moved once the listing is created.
+        </p>
       </div>
 
-      {gpsState === "granted" && coords ? (
+      {error && (
+        <p role="alert" className="mx-5 mb-4 flex gap-2 rounded-[var(--radius-control)] bg-red-soft p-3 text-meta text-red">
+          <WarningIcon size={16} className="mt-0.5 flex-shrink-0" />
+          {error}
+        </p>
+      )}
+
+      {fix && good ? (
         <div className="relative mx-5 mb-4">
-          <RealMap lat={coords.lat} lng={coords.lng} heightClassName="h-[260px]" />
-          <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1.5 font-data text-caption">
+          <RealMap lat={fix.lat} lng={fix.lng} heightClassName="h-[260px]" />
+          <div className="absolute bottom-3 left-3 z-[1000] flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1.5 text-caption text-black">
             <PinIcon size={11} />
-            Accurate to ~{coords.accuracy}m
+            Accurate to about {Math.round(fix.accuracy)} m
           </div>
-        </div>
-      ) : showManualFallback ? (
-        <div className="mx-5 mb-4">
-          <div className="mb-3.5 flex items-start gap-3 rounded-2xl bg-amber-soft p-3.5">
-            <WarningIcon size={18} className="mt-0.5 flex-shrink-0 text-accent-ink" />
-            <div>
-              <div className="text-meta font-semibold text-accent-ink">
-                {gpsState === "unsupported" ? "GPS isn't available on this device" : "Location access denied"}
-              </div>
-              <div className="text-caption text-ink/60">
-                No problem — pick your state manually below. This works the same anywhere in
-                Nigeria, not just Lagos.
-              </div>
-            </div>
-          </div>
-
-          <div className="mb-3">
-            <label className="mb-1.5 block text-meta font-medium text-ink">State</label>
-            <StateSelect value={selectedState} onChange={setSelectedState} />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-meta font-medium text-ink">
-              LGA / area <span className="text-ink/35">(optional)</span>
-            </label>
-            <input
-          name="lga"
-              value={lga}
-              onChange={(e) => setLga(e.target.value)}
-              placeholder="e.g. Eti-Osa, Kano Municipal…"
-              className="w-full rounded-[var(--radius-control)] border border-line bg-field px-3.5 py-3 text-body outline-none placeholder:text-muted focus:border-primary"
-            />
-          </div>
-
-          <button
-            onClick={requestGps}
-            className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-line py-2.5 text-meta font-medium text-ink/70"
-          >
-            <CrosshairIcon size={14} />
-            Try GPS again
-          </button>
         </div>
       ) : (
-        <div className="mx-5 mb-4 flex h-[260px] items-center justify-center rounded-2xl bg-paper">
-          <div className="text-center">
-            <CrosshairIcon size={28} className="mx-auto mb-2.5 text-ink/25" />
-            <div className="text-meta text-muted">
-              {gpsState === "requesting" ? "Getting your location…" : "Waiting for location access"}
-            </div>
-          </div>
+        <div className="mx-5 mb-4 flex h-[220px] items-center justify-center rounded-2xl bg-paper">
+          <CrosshairIcon size={30} className="text-muted" />
         </div>
       )}
 
-      <div className="mx-5 mb-4 flex items-start gap-3 rounded-2xl bg-paper p-3.5">
-        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[10px] bg-blue">
-          <PinIcon size={16} className="text-white" />
-        </div>
-        <div>
-          <div className="text-meta font-semibold">Location access needed</div>
-          <div className="text-caption text-muted">
-            Only shown to renters after they pay the viewing deposit. Never shown publicly on the
-            map before that.
-          </div>
-        </div>
-      </div>
+      <p className="mx-5 mb-6 text-meta text-muted">
+        Renters see the pin only after paying the viewing deposit. The location stamped on each photo and video is seen by
+        our team only.
+      </p>
     </AppScreen>
   );
 }
@@ -178,7 +120,9 @@ function PostLocationPage() {
 export default function PostLocationPageWrapper() {
   return (
     <RequireAuth>
-      <PostLocationPage />
+      <Suspense fallback={null}>
+        <PostLocationPage />
+      </Suspense>
     </RequireAuth>
   );
 }

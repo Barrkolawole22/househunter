@@ -33,7 +33,7 @@ export const LEGAL_FIGURES = {
   backupMonthlyMonths: 12, // BACKUP_MONTHLY_RETENTION_MONTHS
 };
 
-export const LEGAL_LAST_UPDATED = "19 December 2026";
+export const LEGAL_LAST_UPDATED = "21 December 2026";
 
 /** true shows a "Draft, pending legal review" banner on the legal pages. Published 19 Dec 2026. */
 export const LEGAL_IS_DRAFT = false;

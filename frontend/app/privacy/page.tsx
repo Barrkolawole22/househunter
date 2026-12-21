@@ -35,6 +35,12 @@ export default function PrivacyPage() {
           tenancy documents, your move-out date and inspection availability.
         </p>
         <p>
+          <strong>Capture location (if you post):</strong> each photo and video taken with the in-app camera is recorded
+          with the latitude, longitude, accuracy and time at which you took it. We use this only to check that the listing
+          was recorded at the property. Our staff see these records; renters don&apos;t. The property&apos;s own map pin is
+          still shown to renters who have paid the viewing deposit.
+        </p>
+        <p>
           <strong>Activity on HouseHunter:</strong> listings you save, applications and bookings, in-app messages,
           inspection checklists, ratings, reports, support tickets and notifications.
         </p>

@@ -69,6 +69,7 @@ export default async function CommunityGuidelinesPage() {
             <h2 id="right">2. Only post a home you can show</h2>
             <ul>
               <li>You must be the current occupant of the home you post, or have the occupant&apos;s clear permission.</li>
+              <li>Record the live photos and video yourself, at the home. Faking your location, or filming a screen or printed picture, gets the listing removed and can close your account.</li>
               <li>Be ready to let renters inspect at the times you list, and to introduce the renter you&apos;ve chosen to the landlord.</li>
               <li>Upload a genuine tenancy document when asked. It&apos;s only seen by our team.</li>
               <li>We may contact your landlord to confirm the home is coming up. Don&apos;t post a place your landlord has told you can&apos;t be re-let.</li>

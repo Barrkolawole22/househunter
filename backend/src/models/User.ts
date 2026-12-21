@@ -1,3 +1,4 @@
+import type { MediaMeta } from "../utils/liveMedia.js";
 import { Schema, model, Types } from "mongoose";
 
 // "cs" = Customer Support: an employee role, distinct from admin. See each admin
@@ -89,7 +90,9 @@ export interface IUser {
     // the required media until video gets re-enabled in the flow.
     photos?: string[];
     tenancyAgreement?: { url: string; nameMatch: boolean };
-    gps?: { lat: number; lng: number; accuracyMeters: number };
+    gps?: { lat: number; lng: number; accuracyMeters: number; capturedAt?: Date };
+    uploadedVideo?: { streamId: string; url: string; durationLabel: string };
+    mediaMeta?: MediaMeta[];
     manualLocation?: { state: string; lga?: string };
   };
   flags: string[];
@@ -177,7 +180,13 @@ const userSchema = new Schema<IUser>(
       video: { streamId: String, url: String, durationLabel: String },
       photos: { type: [String], default: undefined },
       tenancyAgreement: { url: String, nameMatch: Boolean },
-      gps: { lat: Number, lng: Number, accuracyMeters: Number },
+      gps: { lat: Number, lng: Number, accuracyMeters: Number, capturedAt: Date },
+      uploadedVideo: { streamId: String, url: String, durationLabel: String },
+      // Same shape as Listing.mediaMeta.
+      mediaMeta: {
+        type: [{ _id: false, key: String, kind: String, source: String, lat: Number, lng: Number, accuracyMeters: Number, capturedAt: Date, addedAt: Date }],
+        default: undefined,
+      },
       manualLocation: { state: String, lga: String },
     },
     flags: { type: [String], default: [] },

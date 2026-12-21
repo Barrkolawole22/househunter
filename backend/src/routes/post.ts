@@ -11,7 +11,20 @@ import {
   defaultMoveOutDate,
   computeCheckInDueDate,
   assertReadyForReview,
+  listingMediaSet,
 } from "../services/listingService.js";
+import {
+  LIVE_RULES,
+  checkCapture,
+  checkFix,
+  isLivePin,
+  liveCounts,
+  liveMediaProblem,
+  reviewItems,
+  type Fix,
+  type MediaMeta,
+  type MediaSet,
+} from "../utils/liveMedia.js";
 import { verifyNin } from "../services/kyc.js";
 import { resolveClientOrigin } from "../utils/requestOrigin.js";
 import { sendEmail, listingSubmittedEmail } from "../services/email.js";
@@ -31,6 +44,45 @@ async function readSingleFilePart(req: any): Promise<{ buffer: Buffer; filename:
   return { buffer: await file.toBuffer(), filename: file.filename };
 }
 
+function draftMediaSet(draft: any): MediaSet {
+  return {
+    pin: draft?.gps,
+    photoUrls: [...(draft?.photos ?? [])],
+    videoId: draft?.video?.streamId,
+    meta: [...(draft?.mediaMeta ?? [])],
+  };
+}
+
+/** The staged draft, or (with a listingId) one of the poster's own listings. */
+async function mediaTarget(user: any, listingId?: string) {
+  if (!listingId) {
+    const fresh = await UserModel.findById(user._id);
+    const draft: any = fresh?.draftAssets ?? {};
+    return { listing: null, set: draftMediaSet(draft), uploadedVideo: draft.uploadedVideo };
+  }
+  const listing = /^[a-f0-9]{24}$/i.test(listingId)
+    ? await ListingModel.findOne({ _id: listingId, occupantId: user._id })
+    : null;
+  if (!listing) throw notFound("Listing not found");
+  if (listing.status === "leased") throw badRequest("This listing has been leased and can no longer be edited");
+  return { listing, set: listingMediaSet(listing), uploadedVideo: listing.uploadedVideo };
+}
+
+function assertGalleryUnlocked(set: MediaSet) {
+  const problem = liveMediaProblem(set);
+  if (problem) throw new HttpError(403, `Gallery uploads are locked. ${problem}`);
+}
+
+/** A fixed, rejected listing goes back to review only once its live media is complete. */
+function resubmitIfReady(listing: any) {
+  if (listing.status === "rejected" && !liveMediaProblem(listingMediaSet(listing))) {
+    listing.status = "pending_review";
+    listing.rejectionReason = undefined;
+  }
+}
+
+const listingQuery = z.object({ listingId: z.string().optional() });
+
 export default async function postRoutes(app: FastifyInstance) {
   // POST /api/post/consent { agreedItems: string[] } — collected before any listing
   // exists in the v2 flow, so it's recorded on the occupant's account, not a listing.
@@ -48,7 +100,7 @@ export default async function postRoutes(app: FastifyInstance) {
     // The old draft's files go too, unless a listing was created from them.
     const old = draftFiles(user.draftAssets);
     void discardFilesIfUnused(old.urls);
-    void discardVideoIfUnused(old.streamId);
+    for (const id of old.streamIds) void discardVideoIfUnused(id);
     reply.send({ success: true });
   });
 
@@ -111,37 +163,154 @@ export default async function postRoutes(app: FastifyInstance) {
     reply.send({ success: true, status: result.status, matchedName: result.matchedName });
   });
 
-  // POST /api/post/video — multipart video blob, proxied to Cloudflare Stream.
-  // Staged on the occupant's account (no listing exists yet at this point in the flow).
+  // GET /api/post/media?listingId= — what has been captured, and what is still locked.
+  app.get("/api/post/media", { preHandler: app.authenticate }, async (req) => {
+    const { listingId } = listingQuery.parse(req.query);
+    const { set, uploadedVideo } = await mediaTarget((req as any).currentUser, listingId);
+    const items = reviewItems({ ...set, uploadedVideoId: uploadedVideo?.streamId });
+    return {
+      serverNow: Date.now(), // the app stamps captures in server time, so a wrong phone clock doesn't matter
+      pin: isLivePin(set.pin) ? { lat: set.pin.lat, lng: set.pin.lng } : null,
+      photos: items.filter((i) => i.kind === "photo").map((i) => ({ url: i.url!, source: i.source })),
+      liveVideo: items.some((i) => i.videoId === set.videoId && i.source === "live"),
+      uploadedVideo: Boolean(uploadedVideo?.streamId),
+      counts: liveCounts(set),
+      galleryUnlocked: !liveMediaProblem(set),
+      videoEnabled: isVideoUploadConfigured(),
+      rules: LIVE_RULES,
+    };
+  });
+
+  // POST /api/post/media/live — multipart. Text fields first (kind, lat, lng, accuracy,
+  // capturedAt, listingId; for video also startLat, startLng, startAccuracy, seconds),
+  // then the file. Everything is checked here, whatever the app already checked.
+  app.post("/api/post/media/live", { preHandler: app.authenticate }, async (req, reply) => {
+    // Taken before the body is read, so a slow upload doesn't age the capture.
+    const receivedAt = Date.now();
+    const user = (req as any).currentUser;
+    const part = await req.file();
+    if (!part) throw badRequest("A photo or video is required");
+    const buffer = await part.toBuffer();
+    const fields = Object.fromEntries(
+      Object.entries(part.fields).map(([k, v]: [string, any]) => [k, v?.type === "field" ? v.value : undefined])
+    );
+    const body = z
+      .object({
+        kind: z.enum(["photo", "video"]),
+        lat: z.coerce.number(),
+        lng: z.coerce.number(),
+        accuracy: z.coerce.number(),
+        capturedAt: z.coerce.number(),
+        listingId: z.string().optional(),
+        startLat: z.coerce.number().optional(),
+        startLng: z.coerce.number().optional(),
+        startAccuracy: z.coerce.number().optional(),
+        seconds: z.coerce.number().min(0).max(LIVE_RULES.maxVideoSeconds + 5).optional(),
+      })
+      .parse(fields);
+
+    const target = await mediaTarget(user, body.listingId);
+    const pin = target.set.pin;
+    if (!isLivePin(pin)) throw badRequest("Pin the property's location while you're there first.");
+
+    const fix: Fix = { lat: body.lat, lng: body.lng, accuracyMeters: body.accuracy, capturedAt: new Date(body.capturedAt) };
+    let problem = checkCapture(fix, pin, receivedAt);
+    if (!problem && body.kind === "video") {
+      if (body.startLat === undefined || body.startLng === undefined || body.startAccuracy === undefined) {
+        throw badRequest("The video is missing the location where recording started. Record it again.");
+      }
+      problem = checkCapture(
+        { lat: body.startLat, lng: body.startLng, accuracyMeters: body.startAccuracy, capturedAt: fix.capturedAt },
+        pin,
+        receivedAt
+      );
+    }
+    if (problem) throw badRequest(problem);
+
+    const meta = (key: string): MediaMeta => ({ ...fix, key, kind: body.kind, source: "live", addedAt: new Date() });
+
+    if (body.kind === "photo") {
+      validateUpload(buffer, { maxBytes: 10 * 1024 * 1024, kind: "image" });
+      if (target.set.photoUrls.length >= LIVE_RULES.maxPhotos) {
+        throw badRequest(`A listing can have at most ${LIVE_RULES.maxPhotos} photos`);
+      }
+      const url = await saveUpload("listing-photos", part.filename, buffer);
+      if (target.listing) {
+        await ListingModel.updateOne({ _id: target.listing._id }, { $push: { photoUrls: url, mediaMeta: meta(url) } });
+      } else {
+        await UserModel.updateOne(
+          { _id: user._id },
+          { $push: { "draftAssets.photos": url, "draftAssets.mediaMeta": meta(url) } }
+        );
+      }
+    } else {
+      if (!isVideoUploadConfigured()) throw new HttpError(503, "Video uploads aren't available right now. Try again later.");
+      validateUpload(buffer, { maxBytes: 80 * 1024 * 1024, kind: "video" });
+      const isWebm = buffer.subarray(0, 4).toString("hex") === "1a45dfa3";
+      const isMp4 = buffer.subarray(4, 8).toString("ascii") === "ftyp";
+      if (!isWebm && !isMp4) throw badRequest("That recording isn't a video we can read. Record it again.");
+      const uploaded = await uploadVideoBuffer(buffer, part.filename);
+      const video = { streamId: uploaded.streamId, url: uploaded.url, durationLabel: formatDurationLabel(body.seconds ?? 0) };
+      const replaced = target.set.videoId;
+      if (target.listing) {
+        await ListingModel.updateOne(
+          { _id: target.listing._id },
+          { $set: { video }, $push: { mediaMeta: meta(video.streamId) } }
+        );
+      } else {
+        await UserModel.updateOne(
+          { _id: user._id },
+          { $set: { "draftAssets.video": video }, $push: { "draftAssets.mediaMeta": meta(video.streamId) } }
+        );
+      }
+      void discardVideoIfUnused(replaced);
+    }
+
+    if (target.listing?.status === "rejected") {
+      const updated = await ListingModel.findById(target.listing._id);
+      if (updated) {
+        resubmitIfReady(updated);
+        await updated.save();
+      }
+    }
+    reply.send({ success: true });
+  });
+
+  // POST /api/post/video?listingId= — a video from the gallery. Only after the live
+  // media is in; it sits alongside the live video and never replaces it.
   app.post("/api/post/video", { preHandler: app.authenticate }, async (req, reply) => {
     const user = (req as any).currentUser;
-    if (!isVideoUploadConfigured()) {
-      throw new HttpError(503, "Video uploads aren't available right now. You can skip this step.");
-    }
+    if (!isVideoUploadConfigured()) throw new HttpError(503, "Video uploads aren't available right now.");
+    const { listingId } = listingQuery.parse(req.query);
     const part = await readSingleFilePart(req);
     if (!part) throw badRequest("A video file is required");
+    const target = await mediaTarget(user, listingId);
+    assertGalleryUnlocked(target.set);
     validateUpload(part.buffer, { maxBytes: 80 * 1024 * 1024, kind: "video" });
 
     const uploaded = await uploadVideoBuffer(part.buffer, part.filename);
-    const replacedStreamId = user.draftAssets?.video?.streamId;
-    await UserModel.findByIdAndUpdate(user._id, {
-      $set: {
-        "draftAssets.video": {
-          streamId: uploaded.streamId,
-          url: uploaded.url,
-          durationLabel: formatDurationLabel(uploaded.duration),
-        },
-      },
-    });
-    void discardVideoIfUnused(replacedStreamId); // a re-recorded video replaces the old one
-    reply.send({ success: true, url: uploaded.url, durationLabel: formatDurationLabel(uploaded.duration) });
+    const video = { streamId: uploaded.streamId, url: uploaded.url, durationLabel: formatDurationLabel(uploaded.duration) };
+    const meta: MediaMeta = { key: video.streamId, kind: "video", source: "uploaded", addedAt: new Date() };
+    if (target.listing) {
+      await ListingModel.updateOne({ _id: target.listing._id }, { $set: { uploadedVideo: video }, $push: { mediaMeta: meta } });
+    } else {
+      await UserModel.updateOne(
+        { _id: user._id },
+        { $set: { "draftAssets.uploadedVideo": video }, $push: { "draftAssets.mediaMeta": meta } }
+      );
+    }
+    void discardVideoIfUnused(target.uploadedVideo?.streamId);
+    reply.send({ success: true });
   });
 
-  // DELETE /api/post/video: drop the draft video (the poster changed their mind).
+  // DELETE /api/post/video?listingId= — removes the gallery video only; the live one stays.
   app.delete("/api/post/video", { preHandler: app.authenticate }, async (req, reply) => {
     const user = (req as any).currentUser;
-    await UserModel.findByIdAndUpdate(user._id, { $unset: { "draftAssets.video": "" } });
-    void discardVideoIfUnused(user.draftAssets?.video?.streamId);
+    const { listingId } = listingQuery.parse(req.query);
+    const target = await mediaTarget(user, listingId);
+    if (target.listing) await ListingModel.updateOne({ _id: target.listing._id }, { $unset: { uploadedVideo: "" } });
+    else await UserModel.updateOne({ _id: user._id }, { $unset: { "draftAssets.uploadedVideo": "" } });
+    void discardVideoIfUnused(target.uploadedVideo?.streamId);
     reply.send({ success: true });
   });
 
@@ -151,11 +320,16 @@ export default async function postRoutes(app: FastifyInstance) {
   // times to add more, or DELETE /api/post/photos/:index to remove one.
   app.post("/api/post/photos", { preHandler: app.authenticate }, async (req, reply) => {
     const user = (req as any).currentUser;
+    const { set } = await mediaTarget(user);
     const parts = req.files();
     const uploadedUrls: string[] = [];
     for await (const part of parts) {
       const buffer = await part.toBuffer();
+      assertGalleryUnlocked(set);
       validateUpload(buffer, { maxBytes: 10 * 1024 * 1024, kind: "image" });
+      if (set.photoUrls.length + uploadedUrls.length >= LIVE_RULES.maxPhotos) {
+        throw badRequest(`A listing can have at most ${LIVE_RULES.maxPhotos} photos`);
+      }
       const url = await saveUpload("listing-photos", part.filename, buffer);
       uploadedUrls.push(url);
     }
@@ -163,7 +337,14 @@ export default async function postRoutes(app: FastifyInstance) {
 
     const updated = await UserModel.findByIdAndUpdate(
       user._id,
-      { $push: { "draftAssets.photos": { $each: uploadedUrls } } },
+      {
+        $push: {
+          "draftAssets.photos": { $each: uploadedUrls },
+          "draftAssets.mediaMeta": {
+            $each: uploadedUrls.map((key) => ({ key, kind: "photo", source: "uploaded", addedAt: new Date() })),
+          },
+        },
+      },
       { new: true }
     );
     reply.send({ success: true, photoUrls: updated?.draftAssets?.photos ?? [] });
@@ -194,6 +375,7 @@ export default async function postRoutes(app: FastifyInstance) {
     const uploadedUrls: string[] = [];
     for await (const part of req.files()) {
       const buffer = await part.toBuffer();
+      assertGalleryUnlocked(listingMediaSet(listing));
       validateUpload(buffer, { maxBytes: 10 * 1024 * 1024, kind: "image" });
       uploadedUrls.push(await saveUpload("listing-photos", part.filename, buffer));
     }
@@ -203,10 +385,8 @@ export default async function postRoutes(app: FastifyInstance) {
     }
 
     listing.photoUrls = [...(listing.photoUrls ?? []), ...uploadedUrls];
-    if (listing.status === "rejected") {
-      listing.status = "pending_review";
-      listing.rejectionReason = undefined;
-    }
+    for (const key of uploadedUrls) listing.mediaMeta.push({ key, kind: "photo", source: "uploaded", addedAt: new Date() });
+    resubmitIfReady(listing);
     await listing.save();
     reply.send({ success: true, photoUrls: listing.photoUrls });
   });
@@ -224,12 +404,15 @@ export default async function postRoutes(app: FastifyInstance) {
     const i = Number(index);
     if (!Number.isInteger(i) || i < 0 || i >= photos.length) throw badRequest("Invalid photo index");
     if (photos.length <= 1) throw badRequest("A listing needs at least one photo — add a new one before removing this");
+    const before = liveCounts(listingMediaSet(listing)).photos;
     const [removed] = photos.splice(i, 1);
-    listing.photoUrls = photos;
-    if (listing.status === "rejected") {
-      listing.status = "pending_review";
-      listing.rejectionReason = undefined;
+    const after = liveCounts({ ...listingMediaSet(listing), photoUrls: photos }).photos;
+    // A submitted or published listing can't drop below the live-photo minimum.
+    if (["pending_review", "flagged", "live"].includes(listing.status) && after < before && after < LIVE_RULES.minLivePhotos) {
+      throw badRequest("Add another live photo before removing this one.");
     }
+    listing.photoUrls = photos;
+    resubmitIfReady(listing);
     await listing.save();
     void discardFilesIfUnused([removed]);
     reply.send({ success: true, photoUrls: photos });
@@ -251,27 +434,35 @@ export default async function postRoutes(app: FastifyInstance) {
     reply.send({ success: true, url });
   });
 
-  // POST /api/post/location { lat, lng, accuracyMeters } — staged on the occupant's account.
+  // POST /api/post/location { lat, lng, accuracyMeters, capturedAt, listingId? } — the
+  // live pin, taken at the property. A listing's pin can't be moved once taken live.
   app.post("/api/post/location", { preHandler: app.authenticate }, async (req, reply) => {
+    const receivedAt = Date.now();
     const body = z
-      .object({ lat: z.number(), lng: z.number(), accuracyMeters: z.number().optional() })
+      .object({
+        lat: z.number(),
+        lng: z.number(),
+        accuracyMeters: z.number(),
+        capturedAt: z.number(),
+        listingId: z.string().optional(),
+      })
       .parse(req.body);
     const user = (req as any).currentUser;
-    const accuracyMeters = body.accuracyMeters ?? 8;
-    await UserModel.findByIdAndUpdate(user._id, {
-      $set: { "draftAssets.gps": { lat: body.lat, lng: body.lng, accuracyMeters }, "draftAssets.manualLocation": null },
-    });
-    reply.send({ success: true, accuracyMeters });
-  });
+    const gps = { lat: body.lat, lng: body.lng, accuracyMeters: body.accuracyMeters, capturedAt: new Date(body.capturedAt) };
+    const problem = checkFix(gps, receivedAt);
+    if (problem) throw badRequest(problem);
 
-  // POST /api/post/location/manual { state, lga? } — fallback when GPS is unavailable.
-  app.post("/api/post/location/manual", { preHandler: app.authenticate }, async (req, reply) => {
-    const body = z.object({ state: z.string().min(1), lga: z.string().optional() }).parse(req.body);
-    const user = (req as any).currentUser;
-    await UserModel.findByIdAndUpdate(user._id, {
-      $set: { "draftAssets.manualLocation": body, "draftAssets.gps": null },
-    });
-    reply.send({ success: true });
+    if (body.listingId) {
+      const { listing } = await mediaTarget(user, body.listingId);
+      if (isLivePin(listing!.gps)) throw conflict("This listing is already pinned. Contact support if the pin is wrong.");
+      await ListingModel.updateOne({ _id: listing!._id }, { $set: { gps } });
+    } else {
+      await UserModel.findByIdAndUpdate(user._id, {
+        $set: { "draftAssets.gps": gps },
+        $unset: { "draftAssets.manualLocation": "" },
+      });
+    }
+    reply.send({ success: true, accuracyMeters: body.accuracyMeters });
   });
 
   // POST /api/post/details — creates the draft Listing, pulling in everything staged
@@ -306,20 +497,20 @@ export default async function postRoutes(app: FastifyInstance) {
       .parse(req.body);
 
     const draft = user.draftAssets ?? {};
+    const mediaProblem = liveMediaProblem(draftMediaSet(draft));
+    if (mediaProblem) throw badRequest(mediaProblem);
     const fees = computeFees({ price: body.price });
     const savings = body.agencyFee !== undefined ? body.agencyFee - fees.serviceFee : undefined;
     const moveOutDate = defaultMoveOutDate();
 
     let location = body.areaTag;
     let areaTag = body.areaTag;
-    let state = draft.manualLocation?.state;
+    let state: string | undefined;
     if (draft.gps) {
       const geocoded = await reverseGeocode(draft.gps.lat, draft.gps.lng);
       location = geocoded.formattedAddress !== "Unknown location" ? geocoded.formattedAddress : location;
       areaTag = geocoded.areaTag !== "Unknown area" ? geocoded.areaTag : areaTag;
       state = geocoded.state ?? state;
-    } else if (draft.manualLocation) {
-      location = [draft.manualLocation.lga, draft.manualLocation.state].filter(Boolean).join(", ");
     }
 
     const listing = await ListingModel.create({
@@ -344,6 +535,8 @@ export default async function postRoutes(app: FastifyInstance) {
       poster: { name: user.name, ninVerified: user.ninVerified, movingOutLabel: "Moving out soon" },
       gps: draft.gps ?? undefined,
       video: draft.video ?? undefined,
+      uploadedVideo: draft.uploadedVideo ?? undefined,
+      mediaMeta: draft.mediaMeta ?? [],
       photoUrls: draft.photos ?? [],
       tenancyAgreement: draft.tenancyAgreement ?? undefined,
       onboardingConsent: user.onboardingConsent ?? [],
@@ -415,6 +608,8 @@ export default async function postRoutes(app: FastifyInstance) {
     const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
     if (!listing) throw notFound("Listing not found");
     requireVerifiedPhone(user);
+    const mediaProblem = liveMediaProblem(listingMediaSet(listing));
+    if (mediaProblem) throw badRequest(mediaProblem); // never take the fee for a listing that can't be submitted
 
     const init = await initializeTransaction({
       email: user.email,
@@ -512,10 +707,7 @@ export default async function postRoutes(app: FastifyInstance) {
     if (priceChanged || body.agencyFee !== undefined) {
       listing.savings = listing.agencyFee !== undefined ? listing.agencyFee - listing.serviceFee : undefined;
     }
-    if (listing.status === "rejected") {
-      listing.status = "pending_review";
-      listing.rejectionReason = undefined;
-    }
+    resubmitIfReady(listing);
     await listing.save();
     if (priceChanged && listing.status === "live") {
       void alertWatchlistPriceChange(listing, oldPrice, listing.price);

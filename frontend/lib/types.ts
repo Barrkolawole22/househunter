@@ -311,6 +311,18 @@ export interface AdminListingDetail extends Listing {
     gpsAccuracy?: number;
     landlordConfirmed: boolean;
     posterPhoneVerified?: boolean; // batch 16
+    pinLive?: boolean; // batch 25, with the two below
+    mediaItems?: {
+      kind: "photo" | "video";
+      url?: string;
+      videoId?: string;
+      source: "live" | "uploaded";
+      distanceMeters?: number;
+      accuracyMeters?: number;
+      capturedAt?: string;
+      flags: string[];
+    }[];
+    locationFlags?: string[];
   };
   takedownReason?: string;
   callLog: {

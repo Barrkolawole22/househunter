@@ -18,24 +18,52 @@ export async function submitNinVerification(
   return apiUpload("/api/post/nin", form);
 }
 
-/** POST /api/post/video: multipart video blob, sent on to Cloudflare Stream. Optional
- *  step between photos and the tenancy agreement; uploading again replaces the video. */
-export async function uploadIntroVideo(
-  blob: Blob
-): Promise<{ success: boolean; url: string; durationLabel?: string }> {
+const q = (listingId?: string | null) => (listingId ? `?listingId=${encodeURIComponent(listingId)}` : "");
+
+export interface MediaStatus {
+  serverNow: number;
+  pin: { lat: number; lng: number } | null;
+  photos: { url: string; source: "live" | "uploaded" }[];
+  liveVideo: boolean;
+  uploadedVideo: boolean;
+  counts: { photos: number; videos: number };
+  galleryUnlocked: boolean;
+  videoEnabled: boolean;
+  rules: {
+    maxDistanceMeters: number;
+    maxAccuracyMeters: number;
+    minLivePhotos: number;
+    maxPhotos: number;
+    maxVideoSeconds: number;
+  };
+}
+
+/** GET /api/post/media: the staged draft, or one of your listings. */
+export async function getMediaStatus(listingId?: string | null): Promise<MediaStatus> {
+  return apiFetch(`/api/post/media${q(listingId)}`);
+}
+
+/** POST /api/post/media/live. The server reads the text fields first, so the file goes last. */
+export async function uploadLiveCapture(
+  blob: Blob,
+  fields: Record<string, string | number | undefined>
+): Promise<{ success: boolean }> {
   const form = new FormData();
-  form.append("video", blob, blob instanceof File && blob.name ? blob.name : "walkthrough.webm");
-  return apiUpload("/api/post/video", form);
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined) form.append(key, String(value));
+  const ext = blob.type.includes("mp4") ? "mp4" : blob.type.includes("webm") ? "webm" : "jpg";
+  form.append("file", blob, `capture.${ext}`);
+  return apiUpload("/api/post/media/live", form);
 }
 
-/** DELETE /api/post/video: drop the draft video. */
-export async function removeIntroVideo(): Promise<{ success: boolean }> {
-  return apiFetch("/api/post/video", { method: "DELETE" });
+/** POST /api/post/video: a gallery video, allowed once the live media is in. */
+export async function uploadGalleryVideo(file: File, listingId?: string | null): Promise<{ success: boolean }> {
+  const form = new FormData();
+  form.append("video", file, file.name || "video.mp4");
+  return apiUpload(`/api/post/video${q(listingId)}`, form);
 }
 
-/** GET /api/post/options: whether this server can take video uploads. */
-export async function getPostOptions(): Promise<{ videoEnabled: boolean }> {
-  return apiFetch("/api/post/options");
+export async function removeGalleryVideo(listingId?: string | null): Promise<{ success: boolean }> {
+  return apiFetch(`/api/post/video${q(listingId)}`, { method: "DELETE" });
 }
 
 /** POST /api/post/photos — multipart, one or more image files in one call. */
@@ -50,18 +78,15 @@ export async function removeStagedPhoto(index: number): Promise<{ success: boole
   return apiFetch(`/api/post/photos/${index}`, { method: "DELETE" });
 }
 
-/** POST /api/post/location { lat, lng, accuracyMeters } */
-export async function confirmPinLocation(
-  lat: number,
-  lng: number,
-  accuracyMeters?: number
-): Promise<{ success: boolean; accuracyMeters: number }> {
-  return apiFetch("/api/post/location", { method: "POST", body: { lat, lng, accuracyMeters } });
-}
-
-/** POST /api/post/location/manual { state, lga? } */
-export async function confirmManualLocation(state: string, lga?: string): Promise<{ success: boolean }> {
-  return apiFetch("/api/post/location/manual", { method: "POST", body: { state, lga } });
+/** POST /api/post/location: the live pin, taken at the property. */
+export async function confirmPinLocation(pin: {
+  lat: number;
+  lng: number;
+  accuracyMeters: number;
+  capturedAt: number;
+  listingId?: string;
+}): Promise<{ success: boolean; accuracyMeters: number }> {
+  return apiFetch("/api/post/location", { method: "POST", body: pin });
 }
 
 /** POST /api/post/tenancy-agreement — multipart file upload. */

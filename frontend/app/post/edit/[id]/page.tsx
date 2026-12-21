@@ -140,6 +140,9 @@ function EditListingContent({ id }: { id: string }) {
       </div>
 
       <div className="mx-5 mb-3.5">
+        <Link href={`/post/photos?listingId=${encodeURIComponent(id)}`} className="mb-2 block text-meta font-semibold text-primary">
+          Open the camera to add live photos or video
+        </Link>
         <label className="mb-1.5 block text-meta font-medium text-ink">
           Photos ({photos.length}/12) — changes apply immediately
         </label>
