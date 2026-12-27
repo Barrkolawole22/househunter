@@ -6,7 +6,7 @@ import { AppScreen } from "@/components/app/AppScreen";
 import { RequireAuth } from "@/components/app/RequireAuth";
 import { ApplicationStatusPill } from "@/components/ui/ApplicationStatusPill";
 import { RatingDisplay } from "@/components/ui/StarRating";
-import { useCachedData, isList } from "@/lib/use-cached-data";
+import { useCachedData, isObjectWith } from "@/lib/use-cached-data";
 import { getListingApplicants, type ListingApplicant } from "@/lib/api/activity";
 import { useNow } from "@/lib/hooks/useNow";
 
@@ -71,7 +71,9 @@ function ApplicantRow({ a }: { a: ListingApplicant }) {
 }
 
 function ApplicantsContent({ id }: { id: string }) {
-  const { data, isLoading } = useCachedData(`applicants-${id}`, () => getListingApplicants(id), { validate: isList });
+  const { data, isLoading } = useCachedData(`applicants-${id}`, () => getListingApplicants(id), {
+    validate: isObjectWith("listingTitle", "applicants"),
+  });
 
   return (
     <AppScreen>
