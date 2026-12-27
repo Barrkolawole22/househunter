@@ -7,7 +7,8 @@ import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
 import { RequireAuth } from "@/components/app/RequireAuth";
 import { getListing } from "@/lib/api/listings";
-import { editListing, addListingPhotos, removeListingPhoto } from "@/lib/api/post";
+import { editListing, addListingPhotos, removeListingPhoto, getMediaStatus } from "@/lib/api/post";
+import { LockIcon } from "@/components/icons/Icons";
 import { BEDROOM_TYPES, BEDROOM_TYPE_LABELS, type BedroomType } from "@/lib/listing-taxonomy";
 import { ApiError, resolveUploadUrl } from "@/lib/api-client";
 import type { Listing } from "@/lib/types";
@@ -27,6 +28,8 @@ function EditListingContent({ id }: { id: string }) {
   const [saved, setSaved] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // null while loading. The server enforces the lock; this only explains it up front.
+  const [galleryUnlocked, setGalleryUnlocked] = useState<boolean | null>(null);
 
   useEffect(() => {
     getListing(id).then((l) => {
@@ -43,6 +46,13 @@ function EditListingContent({ id }: { id: string }) {
       setLoading(false);
     });
   }, [id]);
+
+  useEffect(() => {
+    // If the check fails, keep the "+" available: the server still refuses locked uploads.
+    getMediaStatus(id)
+      .then((s) => setGalleryUnlocked(s.galleryUnlocked))
+      .catch(() => setGalleryUnlocked(true));
+  }, [id, photos]);
 
   const priceNum = Number(price);
   const valid = title.trim().length > 3 && areaTag.trim().length > 1 && Boolean(bedrooms) && priceNum > 0;
@@ -140,11 +150,8 @@ function EditListingContent({ id }: { id: string }) {
       </div>
 
       <div className="mx-5 mb-3.5">
-        <Link href={`/post/photos?listingId=${encodeURIComponent(id)}`} className="mb-2 block text-meta font-semibold text-primary">
-          Open the camera to add live photos or video
-        </Link>
         <label className="mb-1.5 block text-meta font-medium text-ink">
-          Photos ({photos.length}/12) — changes apply immediately
+          Photos ({photos.length}/12). Changes apply immediately
         </label>
         <div className="grid grid-cols-3 gap-2">
           {photos.map((url, i) => (
@@ -162,7 +169,7 @@ function EditListingContent({ id }: { id: string }) {
               </button>
             </div>
           ))}
-          {photos.length < 12 && (
+          {galleryUnlocked && photos.length < 12 && (
             <label
               className={`flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-line text-heading text-muted ${
                 photoBusy ? "opacity-50" : ""
@@ -183,6 +190,28 @@ function EditListingContent({ id }: { id: string }) {
             </label>
           )}
         </div>
+        {galleryUnlocked === false && (
+          <div className="mt-2.5 rounded-2xl bg-paper-2 p-3.5">
+            <div className="mb-1 flex items-center gap-2 text-meta font-semibold">
+              <LockIcon size={15} />
+              Gallery uploads are locked
+            </div>
+            <p className="mb-3 text-meta text-muted">
+              At the property, pin the location, then take 3 live photos and 1 live video to unlock them.
+            </p>
+            <Link
+              href={`/post/photos?listingId=${encodeURIComponent(id)}`}
+              className="pressable block w-full rounded-[var(--radius-control)] bg-primary py-3 text-center text-meta font-semibold text-on-primary hover:bg-primary-hover"
+            >
+              Open the camera
+            </Link>
+          </div>
+        )}
+        {galleryUnlocked && (
+          <Link href={`/post/photos?listingId=${encodeURIComponent(id)}`} className="mt-2 block py-2 text-meta font-semibold text-primary">
+            Open the camera to add live photos or video
+          </Link>
+        )}
       </div>
 
       {listing.inspectionSlots.every((s) => s.taken || s.expired) ? (
