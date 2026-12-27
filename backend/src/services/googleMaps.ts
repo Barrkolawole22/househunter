@@ -1,24 +1,47 @@
 import { env } from "../config/env.js";
 
+interface GeocodeV4Response {
+  results?: {
+    formattedAddress?: string;
+    addressComponents?: { longText: string; types?: string[] }[];
+  }[];
+}
+
+const UNKNOWN = { areaTag: "Unknown area", formattedAddress: "Unknown location" };
+
+/** Geocoding API v4 (the version the Maps Demo Key supports). Never throws. */
 export async function reverseGeocode(
   lat: number,
   lng: number
 ): Promise<{ areaTag: string; formattedAddress: string; state?: string }> {
-  if (!env.googleMapsApiKey) return { areaTag: "Unknown area", formattedAddress: "Unknown location" };
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${env.googleMapsApiKey}`;
-  const res = await fetch(url);
-  if (!res.ok) return { areaTag: "Unknown area", formattedAddress: "Unknown location" };
-  const data = (await res.json()) as {
-    results: { formatted_address: string; address_components: { long_name: string; types: string[] }[] }[];
-  };
-  const first = data.results?.[0];
-  if (!first) return { areaTag: "Unknown area", formattedAddress: "Unknown location" };
-  const neighborhood = first.address_components.find((c) => c.types.includes("neighborhood"));
-  const locality = first.address_components.find((c) => c.types.includes("locality"));
-  const state = first.address_components.find((c) => c.types.includes("administrative_area_level_1"));
-  return {
-    areaTag: [neighborhood?.long_name, locality?.long_name].filter(Boolean).join(", ") || first.formatted_address,
-    formattedAddress: first.formatted_address,
-    state: state?.long_name,
-  };
+  if (!env.googleMapsApiKey) return UNKNOWN;
+
+  try {
+    const res = await fetch(`https://geocode.googleapis.com/v4/geocode/location/${lat},${lng}`, {
+      headers: {
+        "X-Goog-Api-Key": env.googleMapsApiKey,
+        "X-Goog-FieldMask": "results.formattedAddress,results.addressComponents",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      console.error(`Reverse geocoding failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+      return UNKNOWN;
+    }
+
+    const data = (await res.json()) as GeocodeV4Response;
+    const first = data.results?.[0];
+    if (!first?.formattedAddress) return UNKNOWN;
+
+    const find = (type: string) => first.addressComponents?.find((c) => c.types?.includes(type))?.longText;
+
+    return {
+      areaTag: [find("neighborhood"), find("locality")].filter(Boolean).join(", ") || first.formattedAddress,
+      formattedAddress: first.formattedAddress,
+      state: find("administrative_area_level_1"),
+    };
+  } catch (err) {
+    console.error("Reverse geocoding failed:", err instanceof Error ? err.message : err);
+    return UNKNOWN;
+  }
 }
