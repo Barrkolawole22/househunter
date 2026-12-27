@@ -1,53 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import { useEffect, useRef } from "react";
+import type { Map as LeafletMap } from "leaflet";
 
-// A real Google Map via the Maps JavaScript API (the Embed API is not covered by the
-// Maps Demo Key). NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is public by design: restrict it in
-// Google Cloud Console. The backend uses its own GOOGLE_MAPS_API_KEY.
-// Demo keys allow 100 requests a day per API, and every map shown counts as one.
+// A real map with OpenStreetMap tiles (Leaflet): no API key, billing or daily cap.
+// The same tile settings as MapView; point NEXT_PUBLIC_MAP_TILE_URL at a tile
+// provider when traffic grows.
+const TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTRIBUTION =
+  process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-type LatLng = { lat: number; lng: number };
-
-interface MapsApi {
-  importLibrary(name: "maps"): Promise<{ Map: new (el: HTMLElement, options: object) => unknown }>;
-  importLibrary(name: "marker"): Promise<{ AdvancedMarkerElement: new (options: object) => unknown }>;
-}
-
-type MapsWindow = Window & {
-  google?: { maps?: MapsApi };
-  __hhMapsReady?: () => void;
-  gm_authFailure?: () => void;
-};
-
-const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID";
-
-let loader: Promise<MapsApi> | null = null;
-let authFailed = false;
-const authListeners = new Set<() => void>();
-
-// The script must be added only once per page, however many maps are shown.
-function loadMaps(apiKey: string): Promise<MapsApi> {
-  if (loader) return loader;
-  loader = new Promise<MapsApi>((resolve, reject) => {
-    const w = window as MapsWindow;
-    w.gm_authFailure = () => {
-      authFailed = true;
-      authListeners.forEach((notify) => notify());
-    };
-    w.__hhMapsReady = () => resolve(w.google!.maps!);
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&loading=async&callback=__hhMapsReady`;
-    script.async = true;
-    script.onerror = () => {
-      loader = null;
-      script.remove();
-      reject(new Error("Google Maps failed to load"));
-    };
-    document.head.appendChild(script);
-  });
-  return loader;
-}
+const PIN_HTML =
+  '<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;background:#3F6614;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);transform:rotate(-45deg)"></span>';
 
 export function RealMap({
   lat,
@@ -55,73 +20,45 @@ export function RealMap({
   zoom = 17,
   heightClassName = "h-[260px]",
   roundedClassName = "rounded-2xl",
-}: LatLng & {
+}: {
+  lat: number;
+  lng: number;
   zoom?: number;
   heightClassName?: string;
   roundedClassName?: string;
 }) {
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
 
+  // Leaflet touches `window`, so it is loaded only in the browser.
   useEffect(() => {
-    if (!apiKey) return;
-    let cancelled = false;
-    const fail = () => {
-      if (!cancelled) setFailed(true);
-    };
-    authListeners.add(fail);
-
+    let disposed = false;
+    let map: LeafletMap | null = null;
     (async () => {
-      try {
-        const maps = await loadMaps(apiKey);
-        const [{ Map }, { AdvancedMarkerElement }] = await Promise.all([
-          maps.importLibrary("maps"),
-          maps.importLibrary("marker"),
-        ]);
-        if (cancelled || !containerRef.current) return;
-        if (authFailed) return fail();
-        const position = { lat, lng };
-        const map = new Map(containerRef.current, {
-          center: position,
-          zoom,
-          mapId: MAP_ID,
-          streetViewControl: false,
-          mapTypeControl: false,
-        });
-        new AdvancedMarkerElement({ map, position });
-      } catch (err) {
-        console.error(err);
-        fail();
-      }
+      const L = await import("leaflet");
+      if (disposed || !containerRef.current) return;
+      map = L.map(containerRef.current, { scrollWheelZoom: false }).setView([lat, lng], zoom);
+      L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+      const icon = L.divIcon({ className: "", html: PIN_HTML, iconSize: [26, 26], iconAnchor: [13, 31] });
+      L.marker([lat, lng], { icon, keyboard: false }).addTo(map);
     })();
-
     return () => {
-      cancelled = true;
-      authListeners.delete(fail);
+      disposed = true;
+      map?.remove();
     };
-  }, [apiKey, lat, lng, zoom]);
-
-  if (!apiKey || failed) {
-    return (
-      <div
-        className={`flex ${heightClassName} items-center justify-center ${roundedClassName} bg-paper px-4 text-center text-meta text-muted`}
-      >
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
-          target="_blank"
-          rel="noreferrer"
-          className="underline"
-        >
-          Map unavailable. Open this location in Google Maps
-        </a>
-      </div>
-    );
-  }
+  }, [lat, lng, zoom]);
 
   return (
-    <div className={`overflow-hidden ${roundedClassName} ${heightClassName}`}>
-      <div ref={containerRef} role="region" aria-label="Location map" className="h-full w-full" />
+    // "isolate" keeps Leaflet's high z-index layers from covering the page's bottom bar.
+    <div className={`relative isolate overflow-hidden ${roundedClassName} ${heightClassName}`}>
+      <div ref={containerRef} role="region" aria-label="Location map" className="h-full w-full bg-paper-2" />
+      <a
+        href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+        target="_blank"
+        rel="noreferrer"
+        className="absolute right-2 top-2 z-[1000] rounded-lg bg-white/90 px-2.5 py-1.5 text-caption font-semibold text-black shadow"
+      >
+        Open in Google Maps
+      </a>
     </div>
   );
 }
