@@ -152,6 +152,17 @@ export function listingSubmittedEmail(params: { occupantName: string; listingTit
   };
 }
 
+export function listingAwaitingReviewEmail(params: { posterName: string; listingTitle: string; reviewUrl: string }) {
+  return {
+    subject: `To review: ${params.listingTitle}`,
+    html: `
+      <p>${esc(String(params.posterName))} submitted "<strong>${esc(String(params.listingTitle))}</strong>".</p>
+      <p>It stays hidden until an admin approves it.</p>
+      <p><a href="${esc(params.reviewUrl)}">Open the review queue</a></p>
+    `,
+  };
+}
+
 export function listingApprovedEmail(params: { occupantName: string; listingTitle: string; listingUrl: string }) {
   return {
     subject: `Live now: ${params.listingTitle}`,

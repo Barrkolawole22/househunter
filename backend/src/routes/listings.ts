@@ -50,7 +50,7 @@ export type ListingSearchQuery = z.infer<typeof searchQuerySchema>;
  * would let anyone confirm a listing sits on a given street.
  */
 export async function buildSearchFilter(q: Partial<ListingSearchQuery>, requester?: any) {
-  const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] }, moveOutDate: { $gte: new Date() } };
+  const filter: Record<string, unknown> = { status: "live", moveOutDate: { $gte: new Date() } };
   if (requester) {
     const hidden = await blockedCounterpartyIds(requester._id.toString());
     if (hidden.length > 0) filter.occupantId = { $nin: hidden };
@@ -90,7 +90,7 @@ export default async function listingsRoutes(app: FastifyInstance) {
       })
       .parse(req.query);
 
-    const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] }, moveOutDate: { $gte: new Date() } };
+    const filter: Record<string, unknown> = { status: "live", moveOutDate: { $gte: new Date() } };
     const requester = (req as any).currentUser;
     if (requester) {
       const hidden = await blockedCounterpartyIds(requester._id.toString());
@@ -218,6 +218,14 @@ export default async function listingsRoutes(app: FastifyInstance) {
     const user = (req as any).currentUser;
     const isRegistered = Boolean(user);
     const isOwner = user ? listing.occupantId.toString() === user._id.toString() : false;
+    // A listing no admin has approved is visible only to its poster, staff, and
+    // anyone who already applied to it (e.g. while it was flagged for a second look).
+    const unapproved = ["draft", "pending_review", "flagged", "rejected"].includes(listing.status);
+    const isStaff = user?.role === "admin" || user?.role === "cs";
+    if (unapproved && !isOwner && !isStaff) {
+      const applied = user && (await ApplicationModel.exists({ listingId: id, renterId: user._id }));
+      if (!applied) throw notFound("Listing not found");
+    }
     // Contact details unlock only once this customer has actually SCHEDULED an
     // inspection on this listing (an application with a booked slot) — applying alone
     // isn't enough, so nobody can pull contacts and skip the platform.

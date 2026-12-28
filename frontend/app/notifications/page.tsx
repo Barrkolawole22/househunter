@@ -76,6 +76,8 @@ function NotificationsContent() {
                     ? "/profile#invite"
                     : n.type === "support_ticket_new" || n.type === "support_customer_reply"
                     ? "/cs/support"
+                    : n.type === "listing_submitted"
+                    ? "/admin/listings"
                     : n.type === "support_escalated"
                     ? "/admin/support"
                     : n.type === "support_reply"

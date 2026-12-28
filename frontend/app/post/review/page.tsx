@@ -8,6 +8,7 @@ import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
 import { payCommitmentFee, submitListingForReview } from "@/lib/api/post";
 import { verifyPayment } from "@/lib/api/wallet";
+import { getMyListings } from "@/lib/api/post";
 import { CheckIcon, LockIcon } from "@/components/icons/Icons";
 import { formatNaira } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
@@ -46,6 +47,17 @@ function ReviewContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Opening this step for a listing that was already submitted (back button, old tab,
+  // Paystack return) goes straight to the confirmation.
+  useEffect(() => {
+    getMyListings()
+      .then((mine) => {
+        const status = mine.find((l) => l.id === listingId)?.status;
+        if (status === "pending_review" || status === "live") router.replace("/post/submitted");
+      })
+      .catch(() => {});
+  }, [listingId, router]);
+
   const handlePayFee = async () => {
     setError(null);
     setPaying(true);
@@ -64,7 +76,8 @@ function ReviewContent() {
     setSubmitting(true);
     try {
       await submitListingForReview(listingId);
-      router.push("/post/submitted");
+      // replace, not push: "back" must not reopen this step.
+      router.replace("/post/submitted");
     } catch (err) {
       // Used to have no catch: a failed submit left the button stuck on "Submitting…".
       setError(err instanceof Error && err.message ? err.message : "Couldn't submit. Try again.");
@@ -109,6 +122,12 @@ function ReviewContent() {
       </div>
 
       {phoneMissing && <VerifyPhoneCard returnTo={`/post/review?listingId=${encodeURIComponent(listingId)}`} />}
+      {user?.phoneVerified && (
+        <div className="mx-5 mb-4 flex items-center gap-2 text-meta text-muted">
+          <CheckIcon size={14} className="text-green" />
+          Phone verified: {user.phone}
+        </div>
+      )}
 
       <div className="mx-5 mb-4 rounded-[var(--radius-card)] border border-line bg-card p-4">
         <div className="flex justify-between py-1.5 text-meta">
@@ -116,8 +135,8 @@ function ReviewContent() {
           <span className="font-data font-semibold text-accent-ink">{formatNaira(commitmentFee)}</span>
         </div>
         <div className="mt-1 text-caption text-muted">
-          Flat, one-time, non-refundable. Doesn&apos;t touch your rent, service fee, or wallet —
-          this just activates the listing for review.
+          Flat, one-time, non-refundable. Doesn&apos;t touch your rent, service fee, or wallet.
+          This just sends the listing for review.
         </div>
       </div>
 

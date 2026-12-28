@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { notifyAdminsOfSubmission } from "../services/submissionAlert.js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ListingModel } from "../models/Listing.js";
@@ -82,7 +83,9 @@ function resubmitIfReady(listing: any) {
   if (listing.status === "rejected" && !liveMediaProblem(listingMediaSet(listing))) {
     listing.status = "pending_review";
     listing.rejectionReason = undefined;
+    return true;
   }
+  return false;
 }
 
 const listingQuery = z.object({ listingId: z.string().optional() });
@@ -390,8 +393,9 @@ export default async function postRoutes(app: FastifyInstance) {
 
     listing.photoUrls = [...(listing.photoUrls ?? []), ...uploadedUrls];
     for (const key of uploadedUrls) listing.mediaMeta.push({ key, kind: "photo", source: "uploaded", addedAt: new Date() });
-    resubmitIfReady(listing);
+    const resubmitted = resubmitIfReady(listing);
     await listing.save();
+    if (resubmitted) void notifyAdminsOfSubmission({ listingId: listing._id, listingTitle: listing.title, posterName: user.name });
     reply.send({ success: true, photoUrls: listing.photoUrls });
   });
 
@@ -416,8 +420,9 @@ export default async function postRoutes(app: FastifyInstance) {
       throw badRequest("Add another live photo before removing this one.");
     }
     listing.photoUrls = photos;
-    resubmitIfReady(listing);
+    const resubmitted = resubmitIfReady(listing);
     await listing.save();
+    if (resubmitted) void notifyAdminsOfSubmission({ listingId: listing._id, listingTitle: listing.title, posterName: user.name });
     void discardFilesIfUnused([removed]);
     reply.send({ success: true, photoUrls: photos });
   });
@@ -669,14 +674,18 @@ export default async function postRoutes(app: FastifyInstance) {
     const user = (req as any).currentUser;
     const listing = await ListingModel.findOne({ _id: listingId, occupantId: user._id });
     if (!listing) throw notFound("Listing not found");
-    if (listing.status !== "draft") throw badRequest("This listing has already been submitted");
+    // A retry (double tap, lost response, back button) is a success, not an error.
+    if (listing.status === "pending_review" || listing.status === "live") return reply.send({ success: true });
+    if (listing.status !== "draft") throw badRequest("This listing can't be submitted");
     requireVerifiedPhone(user);
 
     assertReadyForReview(listing);
     listing.status = "pending_review";
     await listing.save();
     const { subject, html } = listingSubmittedEmail({ occupantName: user.name, listingTitle: listing.title });
-    await sendEmail({ to: user.email, subject, html });
+    // Not awaited: a slow mail server must not leave the poster waiting on this screen.
+    void sendEmail({ to: user.email, subject, html }).catch((err) => console.error("[submit] email failed", err));
+    void notifyAdminsOfSubmission({ listingId: listing._id, listingTitle: listing.title, posterName: user.name });
     reply.send({ success: true });
   });
 
@@ -752,8 +761,9 @@ export default async function postRoutes(app: FastifyInstance) {
     if (priceChanged || body.agencyFee !== undefined) {
       listing.savings = listing.agencyFee !== undefined ? listing.agencyFee - listing.serviceFee : undefined;
     }
-    resubmitIfReady(listing);
+    const resubmitted = resubmitIfReady(listing);
     await listing.save();
+    if (resubmitted) void notifyAdminsOfSubmission({ listingId: listing._id, listingTitle: listing.title, posterName: user.name });
     if (priceChanged) {
       const told = await notifyApplicantsOfRent(listing);
       if (listing.status === "live") void alertWatchlistPriceChange(listing, oldPrice, listing.price, told);

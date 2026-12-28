@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { notify } from "../../services/notificationService.js";
 import { z } from "zod";
 import { ListingModel } from "../../models/Listing.js";
 import { UserModel } from "../../models/User.js";
@@ -168,6 +169,13 @@ export default async function adminListingsRoutes(app: FastifyInstance) {
     // Saved-search alerts run in the background: the admin shouldn't wait on emails
     // to every matching renter, and a failure there must not undo the approval.
     void alertSavedSearchMatches(listing);
+    void notify({
+      userId: listing.occupantId,
+      type: "listing_approved",
+      title: "Your listing is live",
+      message: `"${listing.title}" passed review and renters can now see it.`,
+      listingId: listing._id,
+    }).catch((err) => console.error("[approve] notify failed", err));
     const occupant = await UserModel.findById(listing.occupantId);
     if (occupant) {
       const { subject, html } = listingApprovedEmail({
