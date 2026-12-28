@@ -276,8 +276,9 @@ export default async function postRoutes(app: FastifyInstance) {
     if (target.listing?.status === "rejected") {
       const updated = await ListingModel.findById(target.listing._id);
       if (updated) {
-        resubmitIfReady(updated);
+        const resubmitted = resubmitIfReady(updated);
         await updated.save();
+        if (resubmitted) void notifyAdminsOfSubmission({ listingId: updated._id, listingTitle: updated.title, posterName: user.name });
       }
     }
     reply.send({ success: true });
