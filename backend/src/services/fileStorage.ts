@@ -177,7 +177,7 @@ export async function readPrivateUpload(
  * touches the upload folders this app writes to; anything else is ignored.
  * Returns true if something was deleted.
  */
-const DELETABLE_DIRS = new Set(["listing-photos", "tenancy-agreements"]);
+const DELETABLE_DIRS = new Set(["listing-photos", "listing-videos", "tenancy-agreements"]);
 export async function deleteStoredUpload(url: string): Promise<boolean> {
   let subdir: string | undefined;
   let file: string | undefined;

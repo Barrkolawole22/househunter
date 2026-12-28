@@ -28,7 +28,8 @@ import {
 import { verifyNin } from "../services/kyc.js";
 import { resolveClientOrigin } from "../utils/requestOrigin.js";
 import { sendEmail, listingSubmittedEmail } from "../services/email.js";
-import { uploadVideoBuffer, formatDurationLabel, isVideoUploadConfigured } from "../services/cloudflareStream.js";
+import { formatDurationLabel } from "../services/cloudflareStream.js";
+import { storeVideo, isVideoUploadConfigured } from "../services/videoStore.js";
 import { reverseGeocode } from "../services/googleMaps.js";
 import { MAX_LISTING_EDITS, changesSomething, editsCount, editsLeft } from "../utils/editLimit.js";
 import { listingTitle } from "../utils/listingTitle.js";
@@ -252,7 +253,7 @@ export default async function postRoutes(app: FastifyInstance) {
       const isWebm = buffer.subarray(0, 4).toString("hex") === "1a45dfa3";
       const isMp4 = buffer.subarray(4, 8).toString("ascii") === "ftyp";
       if (!isWebm && !isMp4) throw badRequest("That recording isn't a video we can read. Record it again.");
-      const uploaded = await uploadVideoBuffer(buffer, part.filename);
+      const uploaded = await storeVideo(buffer, part.filename);
       const video = { streamId: uploaded.streamId, url: uploaded.url, durationLabel: formatDurationLabel(body.seconds ?? 0) };
       const replaced = target.set.videoId;
       if (target.listing) {
@@ -291,7 +292,7 @@ export default async function postRoutes(app: FastifyInstance) {
     assertGalleryUnlocked(target.set);
     validateUpload(part.buffer, { maxBytes: 80 * 1024 * 1024, kind: "video" });
 
-    const uploaded = await uploadVideoBuffer(part.buffer, part.filename);
+    const uploaded = await storeVideo(part.buffer, part.filename);
     const video = { streamId: uploaded.streamId, url: uploaded.url, durationLabel: formatDurationLabel(uploaded.duration) };
     const meta: MediaMeta = { key: video.streamId, kind: "video", source: "uploaded", addedAt: new Date() };
     if (target.listing) {

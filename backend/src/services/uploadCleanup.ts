@@ -50,7 +50,9 @@ export async function discardVideoIfUnused(streamId: string | undefined | null):
   if (!streamId) return false;
   try {
     if (await videoInUse(streamId)) return false;
-    await deleteStreamVideo(streamId);
+    // Videos in object storage are identified by their URL; Stream ids have no slash.
+    if (streamId.includes("/")) await deleteStoredUpload(streamId);
+    else await deleteStreamVideo(streamId);
     return true;
   } catch (err) {
     console.error("[cleanup] couldn't delete video", streamId, err);
