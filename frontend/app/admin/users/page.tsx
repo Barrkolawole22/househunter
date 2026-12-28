@@ -2,6 +2,7 @@
 
 import { useState, Fragment } from "react";
 import { DataTable, Btn } from "@/components/admin/DataTable";
+import { UserActivity } from "@/components/admin/UserActivity";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { TableRowSkeleton } from "@/components/ui/Skeleton";
 import { useCachedData, isObjectWith } from "@/lib/use-cached-data";
@@ -365,6 +366,8 @@ export default function AdminUsersPage() {
               {expandedId === u.id && (
                 <tr>
                   <td colSpan={6} className="border-b border-line-admin bg-paper px-4 py-4 text-caption">
+                    <UserActivity userId={u.id} />
+
                     {/* Registration / account */}
                     <div className="mb-2 text-caption font-semibold uppercase tracking-[0.08em] text-muted">ACCOUNT</div>
                     <div className="mb-3.5 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">

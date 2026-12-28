@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { UserModel } from "../../models/User.js";
 import { ListingModel } from "../../models/Listing.js";
+import { WatchlistModel } from "../../models/Watchlist.js";
 import { toUserDTO, toAdminUserDTO } from "../../utils/dto.js";
 import { badRequest, notFound } from "../../utils/errors.js";
 import { env } from "../../config/env.js";
@@ -119,6 +120,34 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
     // Same as an automatic pass: the badge shows on every listing they've posted.
     await ListingModel.updateMany({ occupantId: user._id }, { $set: { "poster.ninVerified": decision === "passed" } });
     reply.send({ success: true });
+  });
+
+  // GET /api/admin/users/:id/activity — what this person has live and what they watch.
+  app.get("/api/admin/users/:id/activity", guard, async (req) => {
+    const { id } = req.params as { id: string };
+    if (!/^[a-f0-9]{24}$/i.test(id)) throw notFound("User not found");
+    const fields = { title: 1, areaTag: 1, state: 1, price: 1, status: 1 };
+    const [live, watched] = await Promise.all([
+      ListingModel.find({ occupantId: id, status: "live" }, fields).sort({ createdAt: -1 }).limit(50),
+      WatchlistModel.find({ userId: id }, { listingId: 1 }).sort({ createdAt: -1 }).limit(50),
+    ]);
+    const found = await ListingModel.find({ _id: { $in: watched.map((w) => w.listingId) } }, fields);
+    const byId = new Map(found.map((l) => [l._id.toString(), l]));
+    const row = (l: any) => ({
+      id: l._id.toString(),
+      title: l.title,
+      area: [l.areaTag, l.state].filter(Boolean).join(", "),
+      price: l.price,
+      status: l.status,
+    });
+    return {
+      listings: live.map(row),
+      // Newest saved first; a listing that no longer exists is skipped.
+      watchlist: watched.flatMap((w) => {
+        const l = byId.get(w.listingId.toString());
+        return l ? [row(l)] : [];
+      }),
+    };
   });
 
   // POST /api/admin/users/:id/reverify-phone — asks a customer to confirm their number

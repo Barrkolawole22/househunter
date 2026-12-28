@@ -309,6 +309,18 @@ export async function refundUser(id: string, input: { amount: number; source: "l
   return apiFetch<{ success: boolean; amount: number }>(`/api/admin/users/${id}/refund`, { method: "POST", body: input });
 }
 
+export interface UserActivityListing {
+  id: string;
+  title: string;
+  area: string;
+  price: number;
+  status: string;
+}
+
+export async function getUserActivity(id: string) {
+  return apiFetch<{ listings: UserActivityListing[]; watchlist: UserActivityListing[] }>(`/api/admin/users/${id}/activity`);
+}
+
 export async function requirePhoneReverify(id: string) {
   return apiFetch<{ success: boolean }>(`/api/admin/users/${id}/reverify-phone`, { method: "POST" });
 }
