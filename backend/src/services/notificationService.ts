@@ -39,6 +39,7 @@ export function notificationUrl(params: {
   applicationId?: Types.ObjectId | string;
 }): string {
   if (params.type === "listing_submitted") return "/admin/listings";
+  if (params.type === "phone_reverify") return "/profile";
   if (params.type === "report_received") return "/admin/reports";
   if (params.type === "support_ticket_new" || params.type === "support_customer_reply") return "/cs/support";
   if (params.type === "support_escalated") return "/admin/support";

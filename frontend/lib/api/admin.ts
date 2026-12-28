@@ -309,6 +309,10 @@ export async function refundUser(id: string, input: { amount: number; source: "l
   return apiFetch<{ success: boolean; amount: number }>(`/api/admin/users/${id}/refund`, { method: "POST", body: input });
 }
 
+export async function requirePhoneReverify(id: string) {
+  return apiFetch<{ success: boolean }>(`/api/admin/users/${id}/reverify-phone`, { method: "POST" });
+}
+
 export async function resetUser2fa(id: string) {
   return apiFetch<{ success: boolean }>(`/api/admin/users/${id}/reset-2fa`, { method: "POST" });
 }

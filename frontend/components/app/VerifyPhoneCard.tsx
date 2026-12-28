@@ -12,7 +12,7 @@ import { sendPhoneCode, looksLikePhone } from "@/lib/api/phone";
  * (the server enforces it too). Sends a code, then the usual verify-phone screen
  * brings them back to `returnTo`.
  */
-export function VerifyPhoneCard({ returnTo }: { returnTo: string }) {
+export function VerifyPhoneCard({ returnTo, title = "Verify your phone to submit" }: { returnTo: string; title?: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const [phone, setPhone] = useState(looksLikePhone(user?.phone) ? (user?.phone ?? "") : "");
@@ -41,10 +41,10 @@ export function VerifyPhoneCard({ returnTo }: { returnTo: string }) {
       className="mx-5 mb-4 rounded-[var(--radius-card)] border border-accent-ink/30 bg-card p-4"
     >
       <h2 id="verify-phone-title" className="mb-1 text-title font-semibold">
-        Verify your phone to submit
+        {title}
       </h2>
       <p className="mb-3 text-meta leading-relaxed text-muted">
-        Renters and our team use it to reach you about this listing. We&apos;ll text you a 6-digit code.
+        Renters and our team use it to reach you. We&apos;ll text you a 6-digit code.
       </p>
       <label htmlFor="verify-phone-input" className="mb-1.5 block text-meta font-medium text-ink">
         Phone number

@@ -6,6 +6,9 @@ import { UserModel } from "../../models/User.js";
 import { ListingModel } from "../../models/Listing.js";
 import { toUserDTO, toAdminUserDTO } from "../../utils/dto.js";
 import { badRequest, notFound } from "../../utils/errors.js";
+import { env } from "../../config/env.js";
+import { notify } from "../../services/notificationService.js";
+import { sendEmail, phoneReverifyEmail } from "../../services/email.js";
 import { adminRefund } from "../../services/adminActions.js";
 import { literalContains } from "../../utils/sanitize.js";
 
@@ -115,6 +118,30 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
     );
     // Same as an automatic pass: the badge shows on every listing they've posted.
     await ListingModel.updateMany({ occupantId: user._id }, { $set: { "poster.ninVerified": decision === "passed" } });
+    reply.send({ success: true });
+  });
+
+  // POST /api/admin/users/:id/reverify-phone — asks a customer to confirm their number
+  // again (number looks dead, changed hands, etc). Their listings stay live; they
+  // can't submit a new one, and pending ones can't be approved, until they verify.
+  // The next sign-in also asks for the code. Staff are excluded so a failing SMS
+  // provider can never lock the team out.
+  app.post("/api/admin/users/:id/reverify-phone", guard, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const user = await UserModel.findById(id);
+    if (!user || user.deletedAt) throw notFound("User not found");
+    if (user.role === "admin" || user.role === "cs") throw badRequest("Staff accounts can't be asked to re-verify.");
+    if (!user.phoneVerified) throw badRequest("Their phone is already unverified.");
+    await UserModel.updateOne({ _id: user._id }, { $set: { phoneVerified: false, phoneOtp: null } });
+
+    await notify({
+      userId: user._id,
+      type: "phone_reverify",
+      title: "Verify your phone number again",
+      message: "Open your profile and confirm your number with a new code.",
+    });
+    const { subject, html } = phoneReverifyEmail({ name: user.name, profileUrl: `${env.frontendUrl}/profile` });
+    void sendEmail({ to: user.email, subject, html }).catch((err) => console.error("[reverify] email failed", err));
     reply.send({ success: true });
   });
 

@@ -163,6 +163,18 @@ export function listingAwaitingReviewEmail(params: { posterName: string; listing
   };
 }
 
+export function phoneReverifyEmail(params: { name: string; profileUrl: string }) {
+  return {
+    subject: "Please verify your phone number again",
+    html: `
+      <p>Hi ${esc(String(params.name))},</p>
+      <p>We need you to confirm your phone number again. Your current listings stay as they are,
+      but you can't submit a new one until you do.</p>
+      <p><a href="${esc(params.profileUrl)}">Verify my number</a></p>
+    `,
+  };
+}
+
 export function listingApprovedEmail(params: { occupantName: string; listingTitle: string; listingUrl: string }) {
   return {
     subject: `Live now: ${params.listingTitle}`,

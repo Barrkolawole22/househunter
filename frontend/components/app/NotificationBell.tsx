@@ -122,6 +122,8 @@ function SignedInBell({ userId }: { userId: string }) {
                     ? "/cs/support"
                     : n.type === "listing_submitted"
                     ? "/admin/listings"
+                    : n.type === "phone_reverify"
+                    ? "/profile"
                     : n.type === "support_escalated"
                     ? "/admin/support"
                     : n.type === "support_reply"

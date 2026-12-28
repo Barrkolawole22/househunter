@@ -9,6 +9,7 @@ export type NotificationType =
   | "inspection_unavailable" // poster says they can't make the slot (to applicant + staff)
   | "inspection_feedback_due" // 5h after the slot: complete the post-viewing checklist
   | "listing_submitted" // to admins: a listing is waiting for review
+  | "phone_reverify" // to a user: staff asked them to verify their phone again
   | "listing_approved"
   | "listing_rejected"
   | "new_message" // in-app chat — see routes/messages.ts. Routed to the chat thread

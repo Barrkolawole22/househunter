@@ -7,6 +7,7 @@ import { AppScreen } from "@/components/app/AppScreen";
 import { TopBar } from "@/components/app/TopBar";
 import { BottomNav } from "@/components/app/BottomNav";
 import { useAuth } from "@/lib/auth-context";
+import { VerifyPhoneCard } from "@/components/app/VerifyPhoneCard";
 import { fundWallet, withdrawFromWallet } from "@/lib/api/wallet";
 import { getMyPayouts, appealPayout, type OccupantPayoutSummary } from "@/lib/api/applications";
 import { getMyListings } from "@/lib/api/post";
@@ -167,6 +168,11 @@ function ProfilePage() {
     <AppScreen bottomNav={<BottomNav />}>
       <TopBar locationLabel="Profile" />
       <div className="px-4 pb-6 pt-1">
+        {user && !user.phoneVerified && (
+          <div className="-mx-5">
+            <VerifyPhoneCard returnTo="/profile" title="Verify your phone number" />
+          </div>
+        )}
         {/* ---- Who you are ---- */}
         <section className="mb-4 rounded-[var(--radius-card)] border border-line bg-card p-5">
           <div className="flex items-center gap-4">
