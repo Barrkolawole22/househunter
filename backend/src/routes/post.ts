@@ -35,6 +35,7 @@ import { initializeTransaction } from "../services/paystack.js";
 import { saveUpload } from "../services/fileStorage.js";
 import { env } from "../config/env.js";
 import { HttpError, badRequest, conflict, notFound } from "../utils/errors.js";
+import { notifyApplicantsOfRent } from "../services/rentChange.js";
 import { alertWatchlistPriceChange } from "../services/watchlistAlertService.js";
 import { discardFilesIfUnused, discardVideoIfUnused, draftFiles } from "../services/uploadCleanup.js";
 import { validateUpload } from "../utils/fileValidation.js";
@@ -715,28 +716,16 @@ export default async function postRoutes(app: FastifyInstance) {
       })
       .parse(req.body);
 
-    // Changing the rent used to leave the service fee, deposit and balance worked out
-    // from the OLD rent, so renters saw one price and were charged on another. Fees
-    // are now recomputed. While someone has an open application, the rent is locked:
-    // they agreed to the fee shown when they applied.
+    // Posters may change the rent at any time. The fee is recalculated from the new
+    // rent, and a renter who already applied tops up any difference if they take it.
     const oldPrice = listing.price;
     const priceChanged = body.price !== undefined && body.price !== oldPrice;
-    if (priceChanged) {
-      const openApplications = await ApplicationModel.countDocuments({
-        listingId: listing._id,
-        status: { $in: ["awaiting_inspection", "proceeding"] },
-      });
-      if (openApplications > 0) {
-        throw conflict(
-          "The rent can't change while renters have open applications on this listing. Contact support if it has to."
-        );
-      }
-    }
 
     Object.assign(listing, body);
     if (body.bedrooms && listing.addressFromPin) listing.title = listingTitle(listing.bedrooms, listing.areaTag);
     if (priceChanged) {
       const fees = computeFees({ price: listing.price });
+      listing.serviceFeePercent = env.serviceFeePercentOfRent;
       listing.serviceFee = fees.serviceFee;
       listing.viewingDeposit = fees.viewingDeposit;
       listing.balancePayment = fees.balancePayment;
@@ -746,8 +735,9 @@ export default async function postRoutes(app: FastifyInstance) {
     }
     resubmitIfReady(listing);
     await listing.save();
-    if (priceChanged && listing.status === "live") {
-      void alertWatchlistPriceChange(listing, oldPrice, listing.price);
+    if (priceChanged) {
+      const told = await notifyApplicantsOfRent(listing);
+      if (listing.status === "live") void alertWatchlistPriceChange(listing, oldPrice, listing.price, told);
     }
     reply.send({ success: true });
   });

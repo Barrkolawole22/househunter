@@ -16,7 +16,7 @@ export function listingMediaSet(listing: IListing): MediaSet {
  * Fee model (as specified by the founder):
  * - Viewing deposit is a hardcoded ₦30,000 (env.viewingDepositAmount) — same for every
  *   listing regardless of rent. Never a percentage of anything.
- * - Below env.lowRentThreshold (₦150,000/yr): the Service Fee IS the deposit itself —
+ * - Below env.lowRentThreshold (₦300,000/yr): the Service Fee IS the deposit itself —
  *   nothing further is collected on acceptance (balancePayment = 0). The poster's
  *   incentive is the flat env.occupantIncentiveAmount (₦25,000), same as any other
  *   listing, via platformOccupantSplit(); the platform keeps the rest.

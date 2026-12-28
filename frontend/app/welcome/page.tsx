@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 
 type Obj = Record<string, unknown>;
 type Figures = { deposit: number; commitment: number; incentive: number; feePercent: number; lowRent: number };
-const DEFAULTS: Figures = { deposit: 30000, commitment: 1000, incentive: 25000, feePercent: 10, lowRent: 150000 };
+const DEFAULTS: Figures = { deposit: 30000, commitment: 1000, incentive: 25000, feePercent: 10, lowRent: 300000 };
 
 // Same default as the app itself uses when NEXT_PUBLIC_API_URL is not set.
 const apiBase = () => (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");

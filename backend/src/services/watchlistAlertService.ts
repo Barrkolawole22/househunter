@@ -53,10 +53,11 @@ async function alertWatchers(
     message: string;
     emailHeadline: string;
     stillAvailable: boolean;
+    skip?: string[];
   }
 ): Promise<number> {
   try {
-    const watcherIds = await watchersToAlert(listing);
+    const watcherIds = (await watchersToAlert(listing)).filter((id) => !alert.skip?.includes(id.toString()));
     if (watcherIds.length === 0) return 0;
     const prefs = await prefsFor(watcherIds);
     const users = await UserModel.find(
@@ -101,7 +102,7 @@ async function alertWatchers(
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 /** Call after a live listing's rent changes. Does nothing when the price didn't move. */
-export function alertWatchlistPriceChange(listing: ListingLike, oldPrice: number, newPrice: number) {
+export function alertWatchlistPriceChange(listing: ListingLike, oldPrice: number, newPrice: number, skip: string[] = []) {
   if (oldPrice === newPrice) return Promise.resolve(0);
   const dropped = newPrice < oldPrice;
   const what = dropped ? `dropped to ${naira(newPrice)}` : `went up to ${naira(newPrice)}`;
@@ -111,6 +112,7 @@ export function alertWatchlistPriceChange(listing: ListingLike, oldPrice: number
     message: `${listing.title}: rent ${what} a year (was ${naira(oldPrice)}).`,
     emailHeadline: `The rent ${what} a year (was ${naira(oldPrice)}).`,
     stillAvailable: true,
+    skip,
   });
 }
 

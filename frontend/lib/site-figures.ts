@@ -11,7 +11,7 @@ export type SiteFigures = {
   lowRent: number;
 };
 
-export const DEFAULT_FIGURES: SiteFigures = { deposit: 30000, commitment: 1000, incentive: 25000, feePercent: 10, lowRent: 150000 };
+export const DEFAULT_FIGURES: SiteFigures = { deposit: 30000, commitment: 1000, incentive: 25000, feePercent: 10, lowRent: 300000 };
 
 const apiBase = () => (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
 

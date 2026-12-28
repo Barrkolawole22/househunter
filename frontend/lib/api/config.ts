@@ -20,7 +20,7 @@ const FALLBACK: PublicConfig = {
   commitmentFee: 1000,
   posterIncentive: 25000,
   serviceFeePercent: 10,
-  lowRentThreshold: 150000,
+  lowRentThreshold: 300000,
 };
 
 export function getPublicConfig(): Promise<PublicConfig> {

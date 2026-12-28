@@ -80,7 +80,7 @@ export const env = {
   // Below this rent, the Service Fee collapses to just the viewing deposit itself
   // (the poster still gets the flat occupantIncentiveAmount out of it) rather than a
   // separate 20%-of-rent fee on top.
-  lowRentThreshold: Number(process.env.LOW_RENT_THRESHOLD ?? 150000),
+  lowRentThreshold: 300000, // at or below this rent the fee is the flat deposit
 
   // B4: after this many days with no activity, locked_to_reuse wallet funds are
   // auto-refunded (moved to withdrawable_refunded) rather than sitting as indefinite
