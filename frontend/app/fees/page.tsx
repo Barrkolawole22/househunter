@@ -6,9 +6,9 @@ import { LEGAL_FIGURES } from "@/lib/legal-config";
 import { getSiteFigures, naira, feesFor, breakEvenRent } from "@/lib/site-figures";
 
 export const metadata: Metadata = {
-  title: "HouseHunter fees: viewing deposit, service fee and poster fees",
+  title: "GoodNeighbour fees: viewing deposit, service fee and poster fees",
   description:
-    "Every HouseHunter fee in one place: the viewing deposit, the service fee with worked examples, the poster commitment fee and incentive, refunds and withdrawals.",
+    "Every GoodNeighbour fee in one place: the viewing deposit, the service fee with worked examples, the poster commitment fee and incentive, refunds and withdrawals.",
 };
 
 function Faq({ q, children }: { q: string; children: React.ReactNode }) {
@@ -84,7 +84,7 @@ export default async function FeesPage() {
           <h2 className={`${s.h2} ${s.serif}`}>What renters pay, and <em>when</em></h2>
           <h3>1. The viewing deposit: {deposit}</h3>
           <p>
-            A flat {deposit}, the same for every home. You pay it into your HouseHunter wallet through Paystack. While
+            A flat {deposit}, the same for every home. You pay it into your GoodNeighbour wallet through Paystack. While
             it&apos;s there, you can see the exact address, inspection times and poster contact on every listing.
           </p>
           <p>
@@ -179,7 +179,7 @@ export default async function FeesPage() {
             <li>were reachable for the first handover.</li>
           </ul>
           <p>
-            Then it&apos;s paid into your HouseHunter wallet, ready to withdraw. If a renter won&apos;t confirm without a
+            Then it&apos;s paid into your GoodNeighbour wallet, ready to withdraw. If a renter won&apos;t confirm without a
             good reason, you can appeal and our team will review it. We may withhold or reverse it if the handover
             steps weren&apos;t done.
           </p>
@@ -224,7 +224,7 @@ export default async function FeesPage() {
               <p>No. The {naira(f.commitment)} commitment fee is non-refundable once paid.</p>
             </Faq>
             <Faq q="Who do I pay the rent to?">
-              <p>Your landlord, directly. HouseHunter never collects rent.</p>
+              <p>Your landlord, directly. GoodNeighbour never collects rent.</p>
             </Faq>
             <Faq q="Where are the full rules?">
               <p>

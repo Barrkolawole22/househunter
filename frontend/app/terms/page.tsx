@@ -2,23 +2,23 @@ import Link from "next/link";
 import { LegalPage, LegalSection, LegalList } from "@/components/legal/LegalPage";
 import { LEGAL_COMPANY, LEGAL_FIGURES } from "@/lib/legal-config";
 
-export const metadata = { title: "Terms of Service — HouseHunter" };
+export const metadata = { title: "Terms of Service — GoodNeighbour" };
 
 export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
       currentHref="/terms"
-      intro="These terms explain how HouseHunter works and what we expect from everyone who uses it. Please read them before creating an account, applying to a listing, or posting a place."
+      intro="These terms explain how GoodNeighbour works and what we expect from everyone who uses it. Please read them before creating an account, applying to a listing, or posting a place."
     >
-      <LegalSection heading="1. About HouseHunter">
+      <LegalSection heading="1. About GoodNeighbour">
         <p>
-          HouseHunter is an online marketplace operated by {LEGAL_COMPANY.name} ({LEGAL_COMPANY.address}). It helps
+          GoodNeighbour is an online marketplace operated by {LEGAL_COMPANY.name} ({LEGAL_COMPANY.address}). It helps
           people looking for a home (&quot;customers&quot;) connect with people who are moving out of a property
           (&quot;posters&quot;) and can introduce them to it.
         </p>
         <p>
-          HouseHunter is not a landlord, an estate agent, or a party to any tenancy agreement. A tenancy is agreed
+          GoodNeighbour is not a landlord, an estate agent, or a party to any tenancy agreement. A tenancy is agreed
           directly between the renter and the landlord. We do not guarantee that any listing is accurate, available or
           suitable for you.
         </p>
@@ -89,9 +89,9 @@ export default function TermsPage() {
       <LegalSection heading="6. Fees and payments">
         <LegalList
           items={[
-            "The HouseHunter service fee for each listing is shown on the listing before you apply. If you accept a place, your viewing deposit counts toward it, and any balance is paid separately.",
+            "The GoodNeighbour service fee for each listing is shown on the listing before you apply. If you accept a place, your viewing deposit counts toward it, and any balance is paid separately.",
             "Card and bank payments are processed by our payment provider, Paystack. We do not store your card details.",
-            "Your wallet balance is a record of money you have paid to HouseHunter to use on the platform. It is not a bank account and does not earn interest.",
+            "Your wallet balance is a record of money you have paid to GoodNeighbour to use on the platform. It is not a bank account and does not earn interest.",
             `You can request a withdrawal of your withdrawable balance in the app. ${LEGAL_FIGURES.withdrawalSummary} We may delay or decline a withdrawal where needed to prevent fraud, complete verification, or comply with the law.`,
           ]}
         />
@@ -99,7 +99,7 @@ export default function TermsPage() {
 
       <LegalSection heading="7. Staying on the platform">
         <p>
-          Use HouseHunter to arrange inspections, communicate and pay. You must not use another user&apos;s contact
+          Use GoodNeighbour to arrange inspections, communicate and pay. You must not use another user&apos;s contact
           details to avoid our fees, to take payments outside the platform, or to harass them. Doing so breaks these
           terms and the <Link href="/community-guidelines">Community Guidelines</Link>, and can lead to suspension or closure under section 11.
         </p>
@@ -118,7 +118,7 @@ export default function TermsPage() {
           items={[
             "post false, misleading or duplicate listings, or list a place you have no right to list;",
             "impersonate another person or business, or provide false identity details;",
-            "ask for or take payment outside HouseHunter for a viewing, deposit or fee;",
+            "ask for or take payment outside GoodNeighbour for a viewing, deposit or fee;",
             "harass, threaten or discriminate against anyone;",
             "upload unlawful content or content that infringes someone else's rights;",
             "scrape, overload, probe or interfere with the service;",
@@ -146,7 +146,7 @@ export default function TermsPage() {
         </p>
         <p>
           Claims about a viewing deposit are reviewed by our team under the Refund &amp; Deposit Policy. A deposit under
-          claim stays held until we decide. As between you and HouseHunter, our decision on platform funds is final,
+          claim stays held until we decide. As between you and GoodNeighbour, our decision on platform funds is final,
           without affecting any rights you have under the law.
         </p>
       </LegalSection>
@@ -177,25 +177,25 @@ export default function TermsPage() {
 
       <LegalSection heading="12. Your content">
         <p>
-          You keep ownership of what you upload (photos, video, documents, text). You give HouseHunter a non-exclusive
+          You keep ownership of what you upload (photos, video, documents, text). You give GoodNeighbour a non-exclusive
           licence to host, display and process it so we can run the service, including showing your listing to other
-          users. HouseHunter and its branding belong to us.
+          users. GoodNeighbour and its branding belong to us.
         </p>
       </LegalSection>
 
       <LegalSection heading="13. Our responsibility">
         <p>
-          HouseHunter is provided on an &quot;as is&quot; basis to the extent the law allows. We are not responsible for
+          GoodNeighbour is provided on an &quot;as is&quot; basis to the extent the law allows. We are not responsible for
           the acts of users or landlords, the accuracy of a listing, or how a tenancy turns out. Nothing in these terms
           excludes liability that cannot be excluded under Nigerian law.
         </p>
-        <p>To the extent the law allows, our total liability to you for any claim arising from HouseHunter is limited to the fees you paid us in the 12 months before the claim. We are not liable for indirect or consequential losses, such as loss of profit or opportunity.</p>
+        <p>To the extent the law allows, our total liability to you for any claim arising from GoodNeighbour is limited to the fees you paid us in the 12 months before the claim. We are not liable for indirect or consequential losses, such as loss of profit or opportunity.</p>
       </LegalSection>
 
       <LegalSection heading="14. Changes to these terms">
         <p>
           We may update these terms. If a change is significant we will tell you in the app or by email. Using
-          HouseHunter after a change means you accept it.
+          GoodNeighbour after a change means you accept it.
         </p>
       </LegalSection>
 

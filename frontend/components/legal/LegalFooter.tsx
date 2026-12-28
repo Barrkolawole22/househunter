@@ -21,7 +21,7 @@ export function LegalFooter() {
           </Link>
         ))}
       </div>
-      <div className="mt-2">© HouseHunter</div>
+      <div className="mt-2">© GoodNeighbour</div>
     </footer>
   );
 }

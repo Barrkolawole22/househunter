@@ -90,7 +90,7 @@ export function verifyCode(secretBase32: string, code: string, lastStep = -1, no
 }
 
 export function otpauthUrl(secretBase32: string, accountEmail: string): string {
-  const issuer = "HouseHunter";
+  const issuer = "GoodNeighbour";
   const label = encodeURIComponent(`${issuer}:${accountEmail}`);
   return `otpauth://totp/${label}?secret=${secretBase32}&issuer=${issuer}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
 }

@@ -22,7 +22,7 @@ export function PriceBreakdownCard({
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-card">
         <Row label="Annual rent" hint="The yearly rent on this home" amount={listing.price} />
         <Row
-          label={`HouseHunter service fee`}
+          label={`GoodNeighbour service fee`}
           hint={`${listing.serviceFeePercent}% of the rent, paid in two parts`}
           amount={listing.serviceFee}
           strong

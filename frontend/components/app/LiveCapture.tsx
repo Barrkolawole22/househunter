@@ -80,7 +80,7 @@ export function LiveCapture({
     closeCamera();
     setOpen(false);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError("This browser can't open the camera. Open HouseHunter in Chrome or Safari.");
+      setError("This browser can't open the camera. Open GoodNeighbour in Chrome or Safari.");
       return;
     }
     try {
@@ -163,7 +163,7 @@ export function LiveCapture({
     const stream = streamRef.current;
     if (!stream) return;
     if (typeof MediaRecorder === "undefined") {
-      setError("This browser can't record video. Open HouseHunter in Chrome or Safari.");
+      setError("This browser can't record video. Open GoodNeighbour in Chrome or Safari.");
       return;
     }
     setError("");

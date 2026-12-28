@@ -1,4 +1,4 @@
-# HouseHunter frontend
+# GoodNeighbour frontend
 
 Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4. Talks to the Fastify
 backend in `../backend` over its JSON API.

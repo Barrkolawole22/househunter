@@ -1,6 +1,6 @@
 {
-  "name": "HouseHunter",
-  "short_name": "HouseHunter",
+  "name": "GoodNeighbour",
+  "short_name": "GoodNeighbour",
   "description": "Rent directly from the person already living there.",
   "start_url": "/",
   "display": "standalone",

@@ -1,4 +1,4 @@
-# HouseHunter: upload the code to GitHub (batch 22)
+# GoodNeighbour: upload the code to GitHub (batch 22)
 # Run in the househunter folder:   powershell -ExecutionPolicy Bypass -File .\push-to-github.ps1
 # Safe to run again later to upload new changes.
 # "Continue": git prints progress on stderr, which Windows PowerShell 5.1 would
@@ -48,7 +48,7 @@ if ($badFiles -or $secretHits) {
 $count = ($staged | Measure-Object).Count
 if ($count -eq 0) { Write-Host "No changes since the last upload."; }
 else {
-  git commit -q -m "HouseHunter $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+  git commit -q -m "GoodNeighbour $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
   Write-Host "Committed $count file(s)."
 }
 

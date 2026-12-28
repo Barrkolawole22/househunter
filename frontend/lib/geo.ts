@@ -11,7 +11,7 @@ export interface Fix {
 export function getFix(target = 100, timeoutMs = 20_000): Promise<Fix> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("This browser can't share your location. Open HouseHunter in Chrome or Safari."));
+      reject(new Error("This browser can't share your location. Open GoodNeighbour in Chrome or Safari."));
       return;
     }
     let best: Fix | null = null;

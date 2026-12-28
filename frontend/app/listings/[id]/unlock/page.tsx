@@ -68,7 +68,7 @@ function UnlockViewingContent({ params }: { params: Promise<{ id: string }> }) {
         <div className="mb-2 font-display text-heading font-semibold tracking-tight">Unlock full listing access</div>
         <div className="mb-6 text-body leading-relaxed text-muted">
           One payment of {formatNaira(viewingDeposit)} unlocks contact details, exact
-          address, and inspection scheduling on <strong>every</strong> listing on HouseHunter —
+          address, and inspection scheduling on <strong>every</strong> listing on GoodNeighbour —
           not just this one. It&apos;s reusable across listings until you accept a house.
         </div>
       </div>

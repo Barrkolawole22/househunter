@@ -162,7 +162,7 @@ function UserActions({ u, onDone }: { u: AdminUserWith2fa; onDone: () => void })
           <div className="flex flex-wrap items-center gap-2">
             <select value={source} onChange={(e) => setSource(e.target.value as typeof source)} className={inputClass}>
               <option value="locked_to_reuse">From their reusable credit ({formatNaira(locked)} available)</option>
-              <option value="goodwill">Goodwill credit from HouseHunter (max ₦100,000)</option>
+              <option value="goodwill">Goodwill credit from GoodNeighbour (max ₦100,000)</option>
             </select>
             <input
               value={amount}

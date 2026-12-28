@@ -1,14 +1,14 @@
 import { LegalPage, LegalSection, LegalList } from "@/components/legal/LegalPage";
 import { LEGAL_COMPANY, LEGAL_FIGURES } from "@/lib/legal-config";
 
-export const metadata = { title: "Privacy Policy — HouseHunter" };
+export const metadata = { title: "Privacy Policy — GoodNeighbour" };
 
 export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
       currentHref="/privacy"
-      intro="This policy explains what personal information HouseHunter collects, why, who we share it with, and the choices and rights you have under the Nigeria Data Protection Act, 2023."
+      intro="This policy explains what personal information GoodNeighbour collects, why, who we share it with, and the choices and rights you have under the Nigeria Data Protection Act, 2023."
     >
       <LegalSection heading="1. Who we are">
         <p>
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
           still shown to renters who have paid the viewing deposit.
         </p>
         <p>
-          <strong>Activity on HouseHunter:</strong> listings you save, applications and bookings, in-app messages,
+          <strong>Activity on GoodNeighbour:</strong> listings you save, applications and bookings, in-app messages,
           inspection checklists, ratings, reports, support tickets and notifications.
         </p>
         <p>
@@ -149,13 +149,13 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="9. Children">
-        <p>HouseHunter is for people aged 18 and over. We do not knowingly collect information from anyone under 18.</p>
+        <p>GoodNeighbour is for people aged 18 and over. We do not knowingly collect information from anyone under 18.</p>
       </LegalSection>
 
       <LegalSection heading="10. Cookies and similar storage">
         <p>
           We store a sign-in token in your browser and may cache pages for faster loading. We do not currently use
-          advertising cookies or third-party analytics. We share data only with the services that run HouseHunter for us: Paystack (payments), Youverify (NIN checks), Brevo (text messages), Google (sign-in and maps), Cloudflare (video and file storage), Sentry (error reports, if enabled) and our email provider. Each receives only what it needs for that job.
+          advertising cookies or third-party analytics. We share data only with the services that run GoodNeighbour for us: Paystack (payments), Youverify (NIN checks), Brevo (text messages), Google (sign-in and maps), Cloudflare (video and file storage), Sentry (error reports, if enabled) and our email provider. Each receives only what it needs for that job.
         </p>
       </LegalSection>
 

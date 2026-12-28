@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HouseHunter settings check (batch 14).
+ * GoodNeighbour settings check (batch 14).
  *
  * Run from the househunter folder:
  *   node fix-env.js            -> dry run: shows what it would do, changes nothing
@@ -62,7 +62,7 @@ raw.split(/\r?\n/).forEach((l) => {
 });
 const has = (k) => vals.has(k) && vals.get(k) !== "";
 
-say(APPLY ? "HouseHunter settings check: APPLYING" : "HouseHunter settings check: DRY RUN (add --apply to make changes)");
+say(APPLY ? "GoodNeighbour settings check: APPLYING" : "GoodNeighbour settings check: DRY RUN (add --apply to make changes)");
 say(`backend/.env: ${vals.size} settings. Backend code reads ${used.size} settings.`);
 
 // 1. Missing

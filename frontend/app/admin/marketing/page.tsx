@@ -342,7 +342,7 @@ export default function AdminMarketingPage() {
                     <Field label="Button text (optional)">
                       <input className={inputCls} value={form.ctaLabel} maxLength={40} onChange={(e) => set("ctaLabel", e.target.value)} />
                     </Field>
-                    <Field label="Button link" hint="A page on HouseHunter (/fees) or an https:// link.">
+                    <Field label="Button link" hint="A page on GoodNeighbour (/fees) or an https:// link.">
                       <input className={inputCls} value={form.ctaUrl} maxLength={500} onChange={(e) => set("ctaUrl", e.target.value)} />
                     </Field>
                   </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { disablePush, enablePush, getPushState, type PushState } from "@/lib/push";
 
 const COPY: Record<PushState, string> = {
-  unsupported: "This browser can't show notifications. On iPhone, add HouseHunter to your home screen first.",
+  unsupported: "This browser can't show notifications. On iPhone, add GoodNeighbour to your home screen first.",
   "disabled-on-server": "",
   denied: "Notifications are blocked for this site. Allow them in your browser settings, then come back.",
   off: "Get a ping for new messages, inspection reminders and saved-search matches, even when the app is closed.",

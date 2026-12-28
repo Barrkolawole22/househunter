@@ -104,7 +104,7 @@ function ReviewContent() {
         <StepProgress step={5} total={5} />
         <div className="mb-2 font-display text-heading font-semibold tracking-tight">Activate your listing</div>
         <div className="mb-5 text-body leading-relaxed text-muted">
-          A small, non-refundable fee keeps listings on HouseHunter genuine and current.
+          A small, non-refundable fee keeps listings on GoodNeighbour genuine and current.
         </div>
       </div>
 

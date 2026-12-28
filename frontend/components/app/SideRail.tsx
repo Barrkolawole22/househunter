@@ -18,7 +18,7 @@ export function SideRail() {
     <aside className="hidden w-[224px] flex-shrink-0 flex-col border-r border-line bg-paper-2 px-3.5 py-6 lg:flex">
       <Link href="/" className="mb-7 flex items-center gap-2.5 px-2.5 font-display text-body font-bold text-blue">
         <BrandMark size={26} />
-        HouseHunter
+        GoodNeighbour
       </Link>
 
       <nav className="flex flex-col gap-0.5">

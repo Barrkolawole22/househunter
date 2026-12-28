@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
 import { appHref } from "@/lib/hosts";
 
-export const metadata = { title: "Page not found — HouseHunter" };
+export const metadata = { title: "Page not found — GoodNeighbour" };
 
 export default function NotFound() {
   return (

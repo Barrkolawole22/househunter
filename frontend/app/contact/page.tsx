@@ -6,7 +6,7 @@ import { ContactForm } from "./ContactForm";
 import { appHref } from "@/lib/hosts";
 
 export const metadata: Metadata = {
-  title: "Contact support | HouseHunter",
+  title: "Contact support | GoodNeighbour",
   description: "Send our support team a message. You don't need an account: we reply by email and in the app.",
 };
 

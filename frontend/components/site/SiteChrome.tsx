@@ -33,7 +33,7 @@ export function SiteHeader({ active }: { active?: "how" | "fees" | "contact" | "
       <div className={`${s.wrap} ${s.nav}`}>
         <Link href={SITE_LINKS.home} className={`${s.logo} ${s.serif}`}>
           <Logo />
-          HouseHunter
+          GoodNeighbour
         </Link>
         <nav aria-label="Main" className={s.navLinks}>
           <Link href={SITE_LINKS.browse} className={cls("browse")}>Browse homes</Link>
@@ -54,7 +54,7 @@ export function SiteFooter() {
       <div className={s.wrap}>
         <div className={s.footRow}>
           <div className={s.footBrand}>
-            <div className={`${s.footLogo} ${s.serif}`}>HouseHunter</div>
+            <div className={`${s.footLogo} ${s.serif}`}>GoodNeighbour</div>
             <p className={s.footTag}>Homes across Nigeria, posted by the people moving out. Live in Lagos and Ibadan.</p>
           </div>
           <div className={s.footCol}>
@@ -81,7 +81,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className={s.footBottom}>
-          <span>© {new Date().getFullYear()} HouseHunter Technologies Ltd</span>
+          <span>© {new Date().getFullYear()} GoodNeighbour</span>
           <span>12 Admiralty, Lekki Expressway, Lagos</span>
         </div>
       </div>

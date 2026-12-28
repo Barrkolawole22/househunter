@@ -27,7 +27,7 @@ export async function sendOtpSms(params: { phone: string; code: string }): Promi
       "This account doesn't have a valid phone number, so we can't text you a code. Contact support to update it."
     );
   }
-  const message = `${params.code} is your HouseHunter verification code. It expires in ${env.otpExpiryMinutes} minutes. Do not share this code.`;
+  const message = `${params.code} is your GoodNeighbour verification code. It expires in ${env.otpExpiryMinutes} minutes. Do not share this code.`;
 
   const provider = env.smsProvider === "brevo" ? "brevo" : "termii";
   const key = provider === "brevo" ? env.brevoApiKey : env.termiiApiKey;

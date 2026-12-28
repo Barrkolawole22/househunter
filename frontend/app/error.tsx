@@ -25,7 +25,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           {loadFailed && offline
             ? "You\u2019re offline. Reconnect, then try again."
             : loadFailed
-              ? "We couldn\u2019t reach HouseHunter just now. Your money and account are safe. Try again in a moment."
+              ? "We couldn\u2019t reach GoodNeighbour just now. Your money and account are safe. Try again in a moment."
               : "That didn\u2019t work as expected. Your money and account are safe. Try again, or head back home."}
         </p>
         <div className="flex justify-center gap-3">

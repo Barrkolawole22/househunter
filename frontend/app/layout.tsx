@@ -23,14 +23,14 @@ export const metadata: Metadata = {
   // Makes the link-preview image (app/opengraph-image.png) an absolute URL, which
   // WhatsApp, X and Facebook need. Set NEXT_PUBLIC_SITE_URL to your live address.
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "HouseHunter — Rent directly from who's already living there",
+  title: "GoodNeighbour — Rent directly from who's already living there",
   description:
     "Rent directly from the person already living there. No agents, no exorbitant fees, no fake listings.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "HouseHunter",
+    title: "GoodNeighbour",
   },
 };
 

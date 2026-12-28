@@ -73,7 +73,7 @@ export function emailLayout(params: {
   <table role="presentation" class="hh-wrap" width="600" cellspacing="0" cellpadding="0" border="0" style="width:600px;max-width:600px">
     <tr><td style="background:${BRAND.greenDark};border-radius:16px 16px 0 0;padding:22px 32px">
       <a href="${site}" style="text-decoration:none">
-        <span style="font-family:${SERIF};font-size:24px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px">House<span style="color:${BRAND.lime}">Hunter</span></span>
+        <span style="font-family:${SERIF};font-size:24px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px">Good<span style="color:${BRAND.lime}">Neighbour</span></span>
       </a>
       <div style="font-family:${SANS};font-size:12px;color:rgba(238,234,224,0.7);margin-top:4px">Homes posted by the people moving out</div>
     </td></tr>
@@ -87,13 +87,13 @@ export function emailLayout(params: {
       &nbsp;·&nbsp; <a href="${site}/how-it-works" style="color:${BRAND.muted};text-decoration:none">How it works</a>
       &nbsp;·&nbsp; <a href="${site}/community-guidelines" style="color:${BRAND.muted};text-decoration:none">Community guidelines</a>
       &nbsp;·&nbsp; <a href="${site}/terms" style="color:${BRAND.muted};text-decoration:none">Terms</a>
-      <div style="margin-top:10px">Stay safe: HouseHunter staff will never ask for your password or a code, and never ask you to pay outside the app.</div>
+      <div style="margin-top:10px">Stay safe: GoodNeighbour staff will never ask for your password or a code, and never ask you to pay outside the app.</div>
       ${
         kind === "marketing" && params.unsubscribeUrl
-          ? `<div style="margin-top:10px">You're getting this because you have a HouseHunter account. <a href="${params.unsubscribeUrl}" style="color:${BRAND.muted}">Unsubscribe from news and offers</a>. You'll still get emails about your account and bookings.</div>`
+          ? `<div style="margin-top:10px">You're getting this because you have a GoodNeighbour account. <a href="${params.unsubscribeUrl}" style="color:${BRAND.muted}">Unsubscribe from news and offers</a>. You'll still get emails about your account and bookings.</div>`
           : ""
       }
-      <div style="margin-top:10px;color:#8A8C90">© ${year} HouseHunter Technologies Ltd · 12 Admiralty, Lekki Expressway, Lagos</div>
+      <div style="margin-top:10px;color:#8A8C90">© ${year} GoodNeighbour · 12 Admiralty, Lekki Expressway, Lagos</div>
     </td></tr>
   </table>
 </td></tr>

@@ -27,7 +27,7 @@ export function LegalPage({
     <AppScreen>
       <div className="px-5 pb-10 pt-6">
         <Link href="/" className="mb-2 inline-block text-caption font-semibold text-primary">
-          ← HouseHunter
+          ← GoodNeighbour
         </Link>
         <h1 className="mb-1 font-display text-heading font-semibold">{title}</h1>
         <div className="mb-4 text-caption text-muted">Last updated: {LEGAL_LAST_UPDATED}</div>

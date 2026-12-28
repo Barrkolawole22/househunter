@@ -5,7 +5,7 @@ import { getMyReferral, type ReferralSummary } from "@/lib/api/referrals";
 import { formatNaira } from "@/lib/format";
 
 /**
- * Invite friends. HouseHunter grows when people moving out post their place, so
+ * Invite friends. GoodNeighbour grows when people moving out post their place, so
  * every user gets a personal link. Uses the phone's share sheet where available
  * (WhatsApp is one tap away), otherwise copies the link.
  */
@@ -19,11 +19,11 @@ export function InviteCard() {
 
   if (!data) return null;
 
-  const message = `I'm using HouseHunter to rent directly from people moving out, with no agent fees. Join with my link:`;
+  const message = `I'm using GoodNeighbour to rent directly from people moving out, with no agent fees. Join with my link:`;
   const share = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "HouseHunter", text: message, url: data.shareUrl });
+        await navigator.share({ title: "GoodNeighbour", text: message, url: data.shareUrl });
         return;
       } catch {
         // cancelled: fall through to copy

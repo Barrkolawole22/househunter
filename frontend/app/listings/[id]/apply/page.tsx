@@ -15,7 +15,7 @@ import type { Listing } from "@/lib/types";
 const STEPS = [
   {
     title: "Pay the deposit",
-    sub: "Held by HouseHunter, not released to anyone yet.",
+    sub: "Held by GoodNeighbour, not released to anyone yet.",
   },
   {
     title: "Get contact details",
@@ -70,7 +70,7 @@ function ApplyPageContent({ params }: { params: Promise<{ id: string }> }) {
               {agreed && <CheckIcon size={11} className="text-white" />}
             </span>
             <span className="text-caption leading-tight text-ink/60">
-              I agree to HouseHunter&apos;s <span className="font-semibold text-primary">Terms & Conditions</span>,
+              I agree to GoodNeighbour&apos;s <span className="font-semibold text-primary">Terms & Conditions</span>,
               including the refund policy for viewing deposits.
             </span>
           </button>

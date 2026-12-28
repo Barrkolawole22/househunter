@@ -6,15 +6,15 @@ import { LEGAL_COMPANY } from "@/lib/legal-config";
 import { getSiteFigures, naira } from "@/lib/site-figures";
 
 export const metadata: Metadata = {
-  title: "Community Guidelines | HouseHunter",
+  title: "Community Guidelines | GoodNeighbour",
   description:
-    "The rules everyone on HouseHunter agrees to: honest listings, fair and respectful conduct, staying on the platform, and how we enforce them.",
+    "The rules everyone on GoodNeighbour agrees to: honest listings, fair and respectful conduct, staying on the platform, and how we enforce them.",
 };
 
 const SECTIONS = [
   ["honest", "Honest listings"],
   ["right", "Only post a home you can show"],
-  ["platform", "Keep it on HouseHunter"],
+  ["platform", "Keep it on GoodNeighbour"],
   ["inspections", "Inspections"],
   ["respect", "Respect and fair treatment"],
   ["prohibited", "Listings we don't allow"],
@@ -37,7 +37,7 @@ export default async function CommunityGuidelinesPage() {
             House rules for <em>finding a house.</em>
           </h1>
           <p className={s.lead}>
-            HouseHunter works because renters can trust what they see and posters can trust who turns up. These
+            GoodNeighbour works because renters can trust what they see and posters can trust who turns up. These
             guidelines apply to everyone: renters, posters and our own team. Together with the{" "}
             <Link href={SITE_LINKS.terms} className={s.link}>Terms of Service</Link>, they are the{" "}
             <strong>only</strong> grounds on which we suspend or close an account.
@@ -75,13 +75,13 @@ export default async function CommunityGuidelinesPage() {
               <li>We may contact your landlord to confirm the home is coming up. Don&apos;t post a place your landlord has told you can&apos;t be re-let.</li>
             </ul>
 
-            <h2 id="platform">3. Keep it on HouseHunter</h2>
-            <p>Chat, bookings and payments stay on HouseHunter until the handover. This is what lets us protect deposits and settle disputes.</p>
+            <h2 id="platform">3. Keep it on GoodNeighbour</h2>
+            <p>Chat, bookings and payments stay on GoodNeighbour until the handover. This is what lets us protect deposits and settle disputes.</p>
             <ul>
               <li>Don&apos;t ask for, offer, or accept payment for viewings, &ldquo;inspection fees&rdquo; or &ldquo;agency fees&rdquo; outside the app.</li>
               <li>Don&apos;t share contact details in listings or chat to move the deal off the platform before the inspection.</li>
-              <li>Don&apos;t arrange the tenancy directly with someone you met through HouseHunter to avoid the service fee. A deposit can be forfeited for this.</li>
-              <li>Rent and any landlord charges are paid to the landlord directly after the handover, never to the poster or anyone claiming to be from HouseHunter.</li>
+              <li>Don&apos;t arrange the tenancy directly with someone you met through GoodNeighbour to avoid the service fee. A deposit can be forfeited for this.</li>
+              <li>Rent and any landlord charges are paid to the landlord directly after the handover, never to the poster or anyone claiming to be from GoodNeighbour.</li>
             </ul>
 
             <h2 id="inspections">4. Inspections</h2>
@@ -100,14 +100,14 @@ export default async function CommunityGuidelinesPage() {
                 Don&apos;t refuse, rank or treat people differently because of their tribe, ethnicity, religion, sex,
                 disability, marital status or where they come from. If a landlord has a lawful requirement, state it plainly in the listing.
               </li>
-              <li>No hate speech or sexual content anywhere on HouseHunter, including photos and profile details.</li>
+              <li>No hate speech or sexual content anywhere on GoodNeighbour, including photos and profile details.</li>
               <li>Treat our support team with the same respect. We can stop a conversation that becomes abusive.</li>
             </ul>
 
             <h2 id="prohibited">6. Listings we don&apos;t allow</h2>
             <ul>
               <li>Homes that aren&apos;t actually available, or that you have no right to show.</li>
-              <li>Short-let, hotel or hourly lets; land, shops or offices (HouseHunter is for residential rent).</li>
+              <li>Short-let, hotel or hourly lets; land, shops or offices (GoodNeighbour is for residential rent).</li>
               <li>Properties under a court order, demolition notice, or dispute you know about.</li>
               <li>Anything illegal, unsafe to live in, or promoting illegal activity.</li>
               <li>&ldquo;Listings&rdquo; that are really adverts for an agent, a service or another website.</li>
@@ -115,7 +115,7 @@ export default async function CommunityGuidelinesPage() {
 
             <h2 id="fraud">7. Fraud, impersonation and scams</h2>
             <ul>
-              <li>Don&apos;t pretend to be someone else, a landlord you aren&apos;t, or a member of HouseHunter staff.</li>
+              <li>Don&apos;t pretend to be someone else, a landlord you aren&apos;t, or a member of GoodNeighbour staff.</li>
               <li>Don&apos;t use someone else&apos;s NIN, phone number, card or account.</li>
               <li>Don&apos;t fake documents, payment receipts, confirmations or reports.</li>
               <li>Don&apos;t try to get a deposit back, or an incentive paid, by misleading us.</li>
@@ -136,7 +136,7 @@ export default async function CommunityGuidelinesPage() {
 
             <h2 id="privacy">9. Privacy</h2>
             <ul>
-              <li>Use other people&apos;s contact details only to arrange the inspection and handover on HouseHunter.</li>
+              <li>Use other people&apos;s contact details only to arrange the inspection and handover on GoodNeighbour.</li>
               <li>Don&apos;t share another user&apos;s details, chat messages, documents or photos of them without their permission.</li>
               <li>Don&apos;t photograph or post the occupant&apos;s belongings, children or documents.</li>
               <li>See our <Link href={SITE_LINKS.privacy} className={s.link}>Privacy Policy</Link> for how we handle your data.</li>
@@ -163,7 +163,7 @@ export default async function CommunityGuidelinesPage() {
                   <tr><td className={s.strong}>Warning</td><td>A message explaining what went wrong and what to change.</td><td>A first, minor issue: an outdated photo, a missed inspection with notice.</td></tr>
                   <tr><td className={s.strong}>Listing changes or removal</td><td>We ask for changes, pause or take down a listing. Renters waiting on it are refunded.</td><td>Inaccurate details, an unavailable home, repeated no-shows.</td></tr>
                   <tr><td className={s.strong}>Holding payments</td><td>An incentive or withdrawal is held while we look into it.</td><td>A disputed handover, suspected fraud.</td></tr>
-                  <tr><td className={s.strong}>Suspension</td><td>You can&apos;t sign in or use HouseHunter for a period, or until the issue is resolved.</td><td>Serious or repeated breaches, moving deals off the platform, abuse.</td></tr>
+                  <tr><td className={s.strong}>Suspension</td><td>You can&apos;t sign in or use GoodNeighbour for a period, or until the issue is resolved.</td><td>Serious or repeated breaches, moving deals off the platform, abuse.</td></tr>
                   <tr><td className={s.strong}>Account closure</td><td>The account is closed permanently.</td><td>Fraud, impersonation, threats or violence, discrimination, or serious breaches after a suspension.</td></tr>
                 </tbody>
               </table>

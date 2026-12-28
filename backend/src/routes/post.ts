@@ -136,7 +136,7 @@ export default async function postRoutes(app: FastifyInstance) {
       "ninVerification.status": "passed",
     });
     if (existingHolder) {
-      throw badRequest("This NIN is already verified on a different HouseHunter account");
+      throw badRequest("This NIN is already verified on a different GoodNeighbour account");
     }
 
     const result = await verifyNin({

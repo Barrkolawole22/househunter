@@ -37,7 +37,7 @@ function VerifyEmailContent() {
             </div>
             <div className="mb-1 text-body font-semibold">Email verified</div>
             <Link href="/" className="mt-3 text-meta font-semibold text-blue">
-              Continue to HouseHunter
+              Continue to GoodNeighbour
             </Link>
           </>
         )}

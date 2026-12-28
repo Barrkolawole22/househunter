@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage, LegalSection, LegalList } from "@/components/legal/LegalPage";
 import { LEGAL_FIGURES } from "@/lib/legal-config";
 
-export const metadata = { title: "Refund & Deposit Policy — HouseHunter" };
+export const metadata = { title: "Refund & Deposit Policy — GoodNeighbour" };
 
 export default function RefundPolicyPage() {
   return (

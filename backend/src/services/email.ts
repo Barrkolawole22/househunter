@@ -130,7 +130,7 @@ export function emailVerificationOtpEmail(params: { name: string; code: string; 
 
 export function passwordResetOtpEmail(params: { name: string; code: string; expiryMinutes: number }) {
   return {
-    subject: "Reset your HouseHunter password",
+    subject: "Reset your GoodNeighbour password",
     html: `
       <p>Hi ${esc(String(params.name))},</p>
       <p>Use this code to reset your password:</p>
@@ -207,7 +207,7 @@ function inspectionLayout(bodyHtml: string, supportUrl: string) {
     <hr/>
     <p style="margin:0 0 4px;font-size:14px;color:${BRAND.muted}">Have a concern about this inspection? Our support team can step in.</p>
     ${button(supportUrl, "Escalate to support", BRAND.muted)}
-    <p style="margin:0;font-size:13px;color:${BRAND.muted}">Please keep all communication and payments on HouseHunter.</p>`;
+    <p style="margin:0;font-size:13px;color:${BRAND.muted}">Please keep all communication and payments on GoodNeighbour.</p>`;
 }
 
 const DOCUMENT_INSTRUCTION = notice(
@@ -525,7 +525,7 @@ export function supportReplyEmail(params: { name: string; ticketNumber: number; 
     subject: `Reply to your ticket #${params.ticketNumber}`,
     html: `
       <p>Hi ${esc(params.name)},</p>
-      <p><strong>${esc(params.staffName)}</strong> from HouseHunter support replied:</p>
+      <p><strong>${esc(params.staffName)}</strong> from GoodNeighbour support replied:</p>
       ${notice(esc(params.message).replace(/\n/g, "<br/>"))}
       ${button(params.ticketUrl, "Reply or view the ticket")}
     `,

@@ -45,10 +45,10 @@ export const env = {
   // provider's key blank, codes are printed to the console instead of sent.
   smsProvider: (process.env.SMS_PROVIDER ?? "termii").toLowerCase(),
   termiiApiKey: process.env.TERMII_API_KEY ?? "",
-  termiiSenderId: process.env.TERMII_SENDER_ID ?? "HouseHunter",
+  termiiSenderId: process.env.TERMII_SENDER_ID ?? "GNeighbour",
   brevoApiKey: process.env.BREVO_API_KEY ?? "",
   // Brevo: up to 11 letters/numbers, registered for Nigeria under SMS > Sender ID.
-  brevoSmsSender: process.env.BREVO_SMS_SENDER ?? "HouseHunter",
+  brevoSmsSender: process.env.BREVO_SMS_SENDER ?? "GNeighbour",
   otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES ?? 10),
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS ?? 5),
 
@@ -170,7 +170,7 @@ export const env = {
   smtpPort: Number(process.env.SMTP_PORT ?? 587),
   smtpUser: process.env.SMTP_USER ?? "",
   smtpPass: process.env.SMTP_PASS ?? "",
-  emailFrom: process.env.EMAIL_FROM ?? "HouseHunter <no-reply@househunter.ng>",
+  emailFrom: process.env.EMAIL_FROM ?? "GoodNeighbour <no-reply@househunter.ng>",
 
   // ---- Batch 2 ----------------------------------------------------------------
 

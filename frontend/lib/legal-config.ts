@@ -6,7 +6,7 @@
  * jobs/scheduledJobs.ts) — if you change those, change them here too.
  */
 export const LEGAL_COMPANY = {
-  name: "HouseHunter Technologies Ltd",
+  name: "GoodNeighbour",
   address: "12 Admiralty, Lekki Expressway, Lagos",
   supportEmail: "support@househunter.ng",
   privacyEmail: "privacy@househunter.ng",

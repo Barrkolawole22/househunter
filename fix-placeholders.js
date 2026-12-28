@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HouseHunter: fill in the launch placeholders.
+ * GoodNeighbour: fill in the launch placeholders.
  *
  * Run from the househunter folder (the one that holds frontend/ and backend/):
  *   node fix-placeholders.js           -> dry run, shows what would change
@@ -17,7 +17,7 @@ const APPLY = process.argv.includes("--apply");
 
 // ---- Decided values -------------------------------------------------------
 const V = {
-  entity: "HouseHunter Technologies Ltd",
+  entity: "GoodNeighbour",
   address: "12 Admiralty, Lekki Expressway, Lagos",
   supportEmail: "support@househunter.ng",
   privacyEmail: "privacy@househunter.ng",
@@ -29,11 +29,11 @@ const V = {
 
 // Wording kept free of quote marks and apostrophes so it is safe inside JSX.
 const LIABILITY =
-  "To the extent the law allows, our total liability to you for any claim arising from HouseHunter is limited to the fees you paid us in the 12 months before the claim. We are not liable for indirect or consequential losses, such as loss of profit or opportunity.";
+  "To the extent the law allows, our total liability to you for any claim arising from GoodNeighbour is limited to the fees you paid us in the 12 months before the claim. We are not liable for indirect or consequential losses, such as loss of profit or opportunity.";
 const DISPUTES =
   "Before starting court action, please contact us at the support address above. We will try to resolve the matter within 30 days.";
 const SHARING =
-  "We share data only with the services that run HouseHunter for us: Paystack (payments), Youverify (NIN checks), Brevo (text messages), Google (sign-in and maps), Cloudflare (video and file storage), Sentry (error reports, if enabled) and our email provider. Each receives only what it needs for that job.";
+  "We share data only with the services that run GoodNeighbour for us: Paystack (payments), Youverify (NIN checks), Brevo (text messages), Google (sign-in and maps), Cloudflare (video and file storage), Sentry (error reports, if enabled) and our email provider. Each receives only what it needs for that job.";
 
 // ---- Edits: [file, label, find (string or RegExp), replacement, doneCheck] --
 const edits = [
@@ -106,7 +106,7 @@ if (APPLY) {
 }
 
 const show = (title, list) => { if (list.length) { console.log(`\n${title}`); list.forEach((x) => console.log("  - " + x)); } };
-console.log(APPLY ? "HouseHunter placeholders: APPLIED" : "HouseHunter placeholders: DRY RUN (nothing written; add --apply)");
+console.log(APPLY ? "GoodNeighbour placeholders: APPLIED" : "GoodNeighbour placeholders: DRY RUN (nothing written; add --apply)");
 show("Changed:", report.changed);
 show("Already done:", report.done);
 show("Not found (fix by hand, or send me the file):", report.missing);

@@ -21,7 +21,7 @@ const TYPE_INFO: Record<string, TypeInfo> = {
   deposit_applied: { label: "Deposit applied", detail: "Counted toward your service fee", kind: "applied" },
   lost_queue_refund: { label: "Deposit refunded", detail: "Returned to your balance", kind: "credit" },
   tier1_refund: { label: "Dispute refund", detail: "Returned after your claim was approved", kind: "credit" },
-  admin_refund: { label: "Refund from HouseHunter", detail: "Added to your withdrawable balance by our team", kind: "credit" },
+  admin_refund: { label: "Refund from GoodNeighbour", detail: "Added to your withdrawable balance by our team", kind: "credit" },
   unclaimed_funds_refund: { label: "Unused credit refunded", detail: "Returned to your balance", kind: "credit" },
   withdrawal: { label: "Withdrawal", detail: "Sent toward your bank account", kind: "debit" },
   balance_payment: { label: "Balance payment", detail: "Paid for your accepted house", kind: "debit" },

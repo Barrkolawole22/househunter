@@ -96,7 +96,7 @@ function ProfilePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "househunter-my-data.json";
+    a.download = "goodneighbour-my-data.json";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -544,7 +544,7 @@ function ProfilePage() {
 
         <SettingsGroup>
           {[
-            { href: "/how-it-works", label: "How HouseHunter works" },
+            { href: "/how-it-works", label: "How GoodNeighbour works" },
             { href: "/terms", label: "Terms of Service" },
             { href: "/privacy", label: "Privacy Policy" },
             { href: "/refund-policy", label: "Refund & deposit policy" },

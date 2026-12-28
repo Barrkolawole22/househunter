@@ -1,4 +1,4 @@
-# HouseHunter API. Build:  docker build -t househunter-api .
+# GoodNeighbour API. Build:  docker build -t househunter-api .
 # Run:    docker run --env-file .env -p 4000:4000 -v hh-uploads:/app/uploads househunter-api
 #
 # uploads/ is a volume so files survive redeploys while STORAGE_DRIVER=local.

@@ -43,7 +43,7 @@ export function TwoFactorPrompt({ onVerified }: { onVerified: () => void }) {
       <p className="mb-4 text-meta text-grey">
         {useRecovery
           ? "Enter one of the recovery codes you saved when you set this up. Each one works once."
-          : "Open your authenticator app and enter the 6-digit code for HouseHunter."}
+          : "Open your authenticator app and enter the 6-digit code for GoodNeighbour."}
       </p>
       <form onSubmit={submit}>
         <label className="sr-only" htmlFor="staff-2fa-code">

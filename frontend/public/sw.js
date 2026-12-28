@@ -85,9 +85,9 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "HouseHunter", body: event.data ? event.data.text() : "" };
+    data = { title: "GoodNeighbour", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "HouseHunter";
+  const title = data.title || "GoodNeighbour";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
@@ -100,7 +100,7 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// Tapping a notification focuses an open HouseHunter tab (navigating it) or opens one.
+// Tapping a notification focuses an open GoodNeighbour tab (navigating it) or opens one.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;

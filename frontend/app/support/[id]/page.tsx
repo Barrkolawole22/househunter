@@ -97,7 +97,7 @@ function TicketContent({ id }: { id: string }) {
             >
               {m.from === "admin" && (
                 <div className="mb-0.5 text-caption font-semibold text-primary">
-                  {m.byName ? `${m.byName} · HouseHunter support` : "HouseHunter support"}
+                  {m.byName ? `${m.byName} · GoodNeighbour support` : "GoodNeighbour support"}
                 </div>
               )}
               <div className="whitespace-pre-wrap">{m.body}</div>

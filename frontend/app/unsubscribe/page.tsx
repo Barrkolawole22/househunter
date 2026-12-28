@@ -3,7 +3,7 @@ import { SitePage } from "@/components/site/SiteChrome";
 import { UnsubscribeView } from "./UnsubscribeView";
 
 export const metadata: Metadata = {
-  title: "Email preferences | HouseHunter",
+  title: "Email preferences | GoodNeighbour",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

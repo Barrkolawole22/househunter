@@ -23,7 +23,7 @@ export default async function adminMarketingRoutes(app: FastifyInstance) {
     state: z.string().trim().max(60).optional().or(z.literal("")),
   });
   function validate(b: z.infer<typeof campaignBody>) {
-    if (b.ctaLabel && !safeCtaUrl(b.ctaUrl)) throw badRequest("The button link must start with https:// or / (a page on HouseHunter)");
+    if (b.ctaLabel && !safeCtaUrl(b.ctaUrl)) throw badRequest("The button link must start with https:// or / (a page on GoodNeighbour)");
     if (b.audience === "state" && !b.state) throw badRequest("Choose a state for this audience");
   }
 

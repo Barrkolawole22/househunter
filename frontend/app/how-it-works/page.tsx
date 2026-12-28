@@ -6,9 +6,9 @@ import { LEGAL_FIGURES } from "@/lib/legal-config";
 import { getSiteFigures, naira, breakEvenRent } from "@/lib/site-figures";
 
 export const metadata: Metadata = {
-  title: "How HouseHunter works: renting and posting, step by step",
+  title: "How GoodNeighbour works: renting and posting, step by step",
   description:
-    "How renting and posting work on HouseHunter: viewing deposit, inspections, refunds, the service fee, the poster commitment fee and incentive, and how we keep it safe.",
+    "How renting and posting work on GoodNeighbour: viewing deposit, inspections, refunds, the service fee, the poster commitment fee and incentive, and how we keep it safe.",
 };
 
 function Step({ n, title, children, tags }: { n: number; title: string; children: React.ReactNode; tags?: { label: string; warn?: boolean }[] }) {
@@ -52,7 +52,7 @@ export default async function HowItWorksPage() {
             One home, two people who <em>need each other.</em>
           </h1>
           <p className={s.lead}>
-            On HouseHunter, tenants who are moving out post the place they live in. People looking for a home see it
+            On GoodNeighbour, tenants who are moving out post the place they live in. People looking for a home see it
             properly, ask the person who lives there, and inspect it before committing to anything. Here is exactly how
             it works, what it costs, and what happens to your money at each step.
           </p>
@@ -90,7 +90,7 @@ export default async function HowItWorksPage() {
             </Step>
             <Step n={3} title={`Fund the ${deposit} viewing deposit`} tags={[{ label: "Counts toward the fee" }]}>
               <p>
-                The viewing deposit is a flat {deposit}, the same for every listing. Paying it into your HouseHunter
+                The viewing deposit is a flat {deposit}, the same for every listing. Paying it into your GoodNeighbour
                 wallet (by card, transfer or USSD through Paystack) unlocks the full details of every listing: the exact
                 address, the inspection times and the poster&apos;s contact details.
               </p>
@@ -107,7 +107,7 @@ export default async function HowItWorksPage() {
               <p>
                 Once an inspection is booked, the in-app chat opens. Ask about light, water, the landlord and the
                 neighbours. We remind you 24 hours and 12 hours before the viewing, by email and in the app. Keep all
-                messages and payments on HouseHunter, so we can help if something goes wrong.
+                messages and payments on GoodNeighbour, so we can help if something goes wrong.
               </p>
             </Step>
             <Step n={6} title="Inspect, and document anything wrong" tags={[{ label: "Important", warn: true }]}>
@@ -146,7 +146,7 @@ export default async function HowItWorksPage() {
               <p>
                 The poster introduces you to the landlord (or gives you their contact) and is around for the first
                 handover. You confirm both in the app. The tenancy itself is agreed directly between you and the
-                landlord: HouseHunter isn&apos;t the landlord or an estate agent.
+                landlord: GoodNeighbour isn&apos;t the landlord or an estate agent.
               </p>
             </Step>
           </ol>
@@ -227,7 +227,7 @@ export default async function HowItWorksPage() {
               <p>
                 <strong>Do this at the property.</strong> You pin its location, then take at least 3 photos and 1 video with
                 the in-app camera, within 150 m of the pin and with location on. After that you can also add photos or a
-                video from your gallery. Open HouseHunter in Chrome or Safari: the browser inside WhatsApp or Instagram
+                video from your gallery. Open GoodNeighbour in Chrome or Safari: the browser inside WhatsApp or Instagram
                 can block the camera.
               </p>
             </Step>
@@ -263,7 +263,7 @@ export default async function HowItWorksPage() {
               <p>
                 When a renter accepts, introduce them to the landlord (or give them the landlord&apos;s contact) and be
                 reachable for the first handover. Your {naira(f.incentive)} is held until the renter confirms both in
-                the app, then paid into your HouseHunter wallet, ready to withdraw.
+                the app, then paid into your GoodNeighbour wallet, ready to withdraw.
               </p>
               <p>If a renter won&apos;t confirm without a good reason, you can appeal and our team will review it.</p>
             </Step>
@@ -296,7 +296,7 @@ export default async function HowItWorksPage() {
             </div>
             <div className={s.card}>
               <div className={s.h3}>Payments through Paystack</div>
-              <p className={s.cardText}>Deposits and fees are paid through Paystack and held by HouseHunter, never handed to a stranger.</p>
+              <p className={s.cardText}>Deposits and fees are paid through Paystack and held by GoodNeighbour, never handed to a stranger.</p>
             </div>
             <div className={s.card}>
               <div className={s.h3}>Report anything</div>
@@ -308,7 +308,7 @@ export default async function HowItWorksPage() {
             </div>
           </div>
           <div className={`${s.callout} ${s.calloutDanger}`}>
-            <strong>HouseHunter staff will never ask for your password or a code, and never ask you to pay outside the app.</strong>
+            <strong>GoodNeighbour staff will never ask for your password or a code, and never ask you to pay outside the app.</strong>
             Anyone who does is not us. Report it through <Link href={SITE_LINKS.contact} className={s.link}>Contact support</Link>.
           </div>
         </div>
@@ -319,7 +319,7 @@ export default async function HowItWorksPage() {
           <div className={s.kicker}>Questions</div>
           <h2 className={`${s.h2} ${s.serif}`}>Common questions</h2>
           <div className={s.faq}>
-            <Faq q="Is HouseHunter an estate agent or a landlord?">
+            <Faq q="Is GoodNeighbour an estate agent or a landlord?">
               <p>No. We connect you with the person living in the home. Any tenancy is agreed directly between you and the landlord.</p>
             </Faq>
             <Faq q="Do I pay the deposit for every home I apply to?">

@@ -31,7 +31,7 @@ export function CsShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col lg:flex-row">
           {/* Phones and tablets: a top bar with a scrolling row of sections. Desktop: the sidebar. Staff do check queues from their phones. */}
           <aside className="pt-safe flex w-full flex-shrink-0 flex-col bg-navy px-3.5 py-3 text-white lg:w-[220px] lg:py-5">
-            <div className="mb-1 px-2 font-display text-body font-bold">HouseHunter</div>
+            <div className="mb-1 px-2 font-display text-body font-bold">GoodNeighbour</div>
             <div className="mb-2 px-2 text-caption font-semibold uppercase tracking-wide text-[#F2B8B5] lg:mb-6">
               CS Area
             </div>

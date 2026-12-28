@@ -42,7 +42,7 @@ export function TopBar({
   return (
     <header className="px-4 pb-3 pt-2 lg:px-0 lg:pt-0">
       <div className="flex min-h-11 items-center justify-between gap-3 pl-1 lg:hidden">
-        <div className="font-display text-heading font-bold tracking-tight text-primary">HouseHunter</div>
+        <div className="font-display text-heading font-bold tracking-tight text-primary">GoodNeighbour</div>
         <NotificationBell />
       </div>
 

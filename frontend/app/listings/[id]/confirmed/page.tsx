@@ -94,7 +94,7 @@ function ConfirmedPageContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
         <div>
           <div className="text-meta font-semibold">
-            Keep contact through HouseHunter where possible
+            Keep contact through GoodNeighbour where possible
           </div>
           <div className="text-caption text-muted">
             This protects your escrow and refund rights if something goes wrong.

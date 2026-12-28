@@ -13,14 +13,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("sendOtpSms", () => {
   it("Brevo: right endpoint, api-key header, number without +", async () => {
-    Object.assign(env, { smsProvider: "brevo", brevoApiKey: "xkeysib-test", brevoSmsSender: "HouseHunter" });
+    Object.assign(env, { smsProvider: "brevo", brevoApiKey: "xkeysib-test", brevoSmsSender: "GNeighbour" });
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ messageId: 1 }), { status: 201 }));
     await sendOtpSms({ phone: "+2348031234567", code: "482913" });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.brevo.com/v3/transactionalSMS/send");
     expect(init.headers["api-key"]).toBe("xkeysib-test");
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ sender: "HouseHunter", recipient: "2348031234567", type: "transactional" });
+    expect(body).toMatchObject({ sender: "GNeighbour", recipient: "2348031234567", type: "transactional" });
     expect(body.content).toContain("482913");
   });
 

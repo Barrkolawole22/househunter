@@ -137,7 +137,7 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
     const stamp = new Date().toISOString().slice(0, 10);
     reply
       .header("Content-Type", "text/csv; charset=utf-8")
-      .header("Content-Disposition", `attachment; filename="househunter-ledger-${stamp}.csv"`)
+      .header("Content-Disposition", `attachment; filename="goodneighbour-ledger-${stamp}.csv"`)
       .send("\uFEFF" + lines.join("\r\n") + "\r\n");
   });
 
@@ -211,7 +211,7 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
       const transfer = await initiateTransfer({
         amountKobo: request.amount * 100,
         recipientCode: recipient.data.recipient_code,
-        reason: "HouseHunter wallet withdrawal",
+        reason: "GoodNeighbour wallet withdrawal",
       });
       request.status = "paid";
       request.paystackTransferRef = transfer.data.reference;

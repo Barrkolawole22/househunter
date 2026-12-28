@@ -1,4 +1,4 @@
-# HouseHunter: files that must never go to GitHub (batch 22)
+# GoodNeighbour: files that must never go to GitHub (batch 22)
 
 # Secrets: settings files and their backups
 .env

@@ -401,7 +401,7 @@ export async function downloadLedgerCsv(filters: LedgerFilters): Promise<void> {
     throw new ApiError(res.status, message);
   }
   const blob = await res.blob();
-  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "househunter-ledger.csv";
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "goodneighbour-ledger.csv";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -487,7 +487,7 @@ export async function downloadRevenueCsv(): Promise<void> {
   const res = await fetch(`${API_BASE_URL}/api/admin/revenue.csv`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
   if (!res.ok) throw new ApiError(res.status, `Export failed (${res.status})`);
   const blob = await res.blob();
-  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "househunter-revenue.csv";
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "goodneighbour-revenue.csv";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

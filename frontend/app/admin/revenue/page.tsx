@@ -6,7 +6,7 @@ import { Btn } from "@/components/admin/DataTable";
 import { ApiError } from "@/lib/api-client";
 import { getRevenue, downloadRevenueCsv, type RevenueReport, type RevenueFigures } from "@/lib/api/admin";
 
-/** Batch 21: what HouseHunter has earned, from the money ledger. Admins only. */
+/** Batch 21: what GoodNeighbour has earned, from the money ledger. Admins only. */
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 const short = (n: number) =>
@@ -126,7 +126,7 @@ export default function AdminRevenuePage() {
         <div>
           <div className="font-display text-title font-semibold">Revenue</div>
           <div className="mt-0.5 max-w-[640px] text-caption text-grey">
-            What HouseHunter has earned: service fees on homes let and listing commitment fees, minus what we pay back out.
+            What GoodNeighbour has earned: service fees on homes let and listing commitment fees, minus what we pay back out.
             Deposits that are held, refunded or kept as credit are still renters&apos; money and aren&apos;t counted.
           </div>
         </div>
@@ -310,7 +310,7 @@ export default function AdminRevenuePage() {
           </div>
           <p className="text-caption text-grey">
             Figures come from the payment ledger (see <Link href="/admin/payments" className="underline">Payments</Link> for every entry).
-            The rent itself is paid to landlords directly and never passes through HouseHunter.
+            The rent itself is paid to landlords directly and never passes through GoodNeighbour.
           </p>
         </div>
       )}

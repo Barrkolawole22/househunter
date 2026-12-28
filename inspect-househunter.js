@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HouseHunter project inspector (batch 13).
+ * GoodNeighbour project inspector (batch 13).
  *
  * Run from the househunter folder (the one with frontend/ and backend/):
  *   node inspect-househunter.js
@@ -97,7 +97,7 @@ const show = (hits, max = 60) => {
 };
 const mtime = (f) => { try { return fs.statSync(f).mtime; } catch { return new Date(0); } };
 
-out("HouseHunter project inspection");
+out("GoodNeighbour project inspection");
 out(`Run: ${fmtDate(new Date())}   Folder: ${path.basename(ROOT)}`);
 out(`Scanned ${files.length} files (${code.length} code files) in ${parts.join(", ")}`);
 
@@ -207,7 +207,7 @@ const report = path.join(ROOT, "househunter-inspect-report.txt");
 fs.writeFileSync(report, lines.join("\n") + "\n", "utf8");
 
 // Short summary on screen
-console.log(`\nHouseHunter inspection done.`);
+console.log(`\nGoodNeighbour inspection done.`);
 console.log(`  Admin folders: ${adminDirs.length}   Admin files: ${adminFiles.length}   Admin pages: ${new Set(adminRoutes).size}`);
 if (adminRoutes.length) console.log(`  Open: http://localhost:3000${[...new Set(adminRoutes)].sort()[0]}  (sign in with an admin account)`);
 console.log(`  Frontend pages: ${new Set(pageFiles.map(routeOf)).size}   Backend endpoints found: ${grep(backendCode, /\b(router|app|r)\.(get|post|put|patch|delete)\(\s*['"`]/, 2000).length}`);

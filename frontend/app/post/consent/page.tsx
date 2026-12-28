@@ -23,7 +23,7 @@ const CONSENT_ITEMS = [
   {
     id: "moveout",
     title: "Keep your move-out date accurate",
-    body: "Confirm it when HouseHunter checks in, and tell us immediately if it changes.",
+    body: "Confirm it when GoodNeighbour checks in, and tell us immediately if it changes.",
   },
   {
     id: "incentive",

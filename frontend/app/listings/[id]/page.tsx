@@ -584,7 +584,7 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
                   <p className="mt-0.5 text-meta text-primary-ink/80">
                     {listing.myApplicationId
                       ? "Pick up where you left off, or arrange your inspection."
-                      : "Ask about power, water, the landlord or anything else before you book. Messages stay in HouseHunter."}
+                      : "Ask about power, water, the landlord or anything else before you book. Messages stay in GoodNeighbour."}
                   </p>
                   {listing.myApplicationId ? (
                     <Link

@@ -44,7 +44,7 @@ async function fromGoogle(lat: number, lng: number): Promise<PinAddress | null> 
 async function fromOpenStreetMap(lat: number, lng: number): Promise<PinAddress | null> {
   const data = await getJson(
     `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&accept-language=en`,
-    { "User-Agent": "HouseHunter/1.0 (househunter.ng)" }
+    { "User-Agent": "GoodNeighbour/1.0 (househunter.ng)" }
   );
   const a = data.address;
   if (!a) return null;

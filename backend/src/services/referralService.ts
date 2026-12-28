@@ -92,7 +92,7 @@ export async function maybeRewardReferral(referredUserId: Types.ObjectId | strin
       userId: referrer._id,
       type: "referral_reward",
       title: "You earned referral credit",
-      message: `Someone you invited just completed their first lease on HouseHunter. Your viewing credit went up.`,
+      message: `Someone you invited just completed their first lease on GoodNeighbour. Your viewing credit went up.`,
     });
   } catch (err) {
     console.error("[referral] reward failed", err);

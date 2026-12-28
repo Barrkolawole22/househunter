@@ -7,7 +7,7 @@ import { env } from "../config/env.js";
 /**
  * Revenue report (batch 21), built from the money ledger.
  *
- * Earned (what HouseHunter keeps):
+ * Earned (what GoodNeighbour keeps):
  *   service fees      deposit_applied (the held deposit spent when a renter accepts)
  *                     + balance_payment (the rest of the fee, paid on acceptance)
  *   commitment fees   commitment_fee (₦1,000 per listing, non-refundable)

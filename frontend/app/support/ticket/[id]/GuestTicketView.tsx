@@ -87,7 +87,7 @@ export function GuestTicketView({ id, token }: { id: string; token: string }) {
                     }}
                   >
                     <div className={s.label} style={{ marginBottom: 6 }}>
-                      {mine ? "You" : `${m.byName || "HouseHunter support"} · HouseHunter team`}
+                      {mine ? "You" : `${m.byName || "GoodNeighbour support"} · GoodNeighbour team`}
                       <span className={s.hint}> · {when(m.at)}</span>
                     </div>
                     <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>

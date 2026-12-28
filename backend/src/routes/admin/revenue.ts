@@ -48,7 +48,7 @@ export default async function adminRevenueRoutes(app: FastifyInstance) {
     const stamp = new Date().toISOString().slice(0, 10);
     reply
       .header("Content-Type", "text/csv; charset=utf-8")
-      .header("Content-Disposition", `attachment; filename="househunter-revenue-${stamp}.csv"`)
+      .header("Content-Disposition", `attachment; filename="goodneighbour-revenue-${stamp}.csv"`)
       .send("\uFEFF" + lines.join("\r\n") + "\r\n");
   });
 }

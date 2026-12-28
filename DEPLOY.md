@@ -1,4 +1,4 @@
-# Deploying HouseHunter
+# Deploying GoodNeighbour
 
 Three addresses, two servers:
 

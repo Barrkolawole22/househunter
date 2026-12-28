@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HouseHunter: fill in the settings placeholders that can be filled automatically, and
+ * GoodNeighbour: fill in the settings placeholders that can be filled automatically, and
  * list the ones only you can fill (keys from Paystack, Brevo, Google and so on).
  * It never prints a secret value: only setting names and what's wrong with them.
  *
@@ -119,7 +119,7 @@ if (DOMAIN) {
   if (be.get("FRONTEND_URL") !== app) beSet("FRONTEND_URL", app, "set to the app address (links in emails, payment returns)");
   if (be.get("ALLOWED_ORIGINS") !== origins) beSet("ALLOWED_ORIGINS", origins, "homepage, www and app addresses");
   if (isPlaceholder(be.get("EMAIL_FROM")) || /househunter\.ng/.test(be.get("EMAIL_FROM") || "") && DOMAIN !== "househunter.ng")
-    beSet("EMAIL_FROM", `HouseHunter <no-reply@${DOMAIN}>`, "set from your domain");
+    beSet("EMAIL_FROM", `GoodNeighbour <no-reply@${DOMAIN}>`, "set from your domain");
   const vs = be.get("VAPID_SUBJECT");
   if (isPlaceholder(vs) || (/househunter\.ng/.test(vs || "") && DOMAIN !== "househunter.ng")) beSet("VAPID_SUBJECT", `mailto:support@${DOMAIN}`, "set from your domain");
   if (isPlaceholder(be.get("TECH_ALERT_EMAIL"))) beSet("TECH_ALERT_EMAIL", `tech@${DOMAIN}`, "set from your domain (change it to the address your developer reads)");
@@ -140,7 +140,7 @@ need("BREVO_API_KEY", "Brevo > SMTP & API > API keys (for text messages)");
 need("SMTP_HOST", "smtp-relay.brevo.com if you use Brevo");
 need("SMTP_USER", "Brevo > SMTP & API > SMTP: your SMTP login");
 need("SMTP_PASS", "Brevo > SMTP & API > SMTP: generate an SMTP key");
-need("EMAIL_FROM", 'e.g. HouseHunter <no-reply@yourdomain>  (or run with --domain)');
+need("EMAIL_FROM", 'e.g. GoodNeighbour <no-reply@yourdomain>  (or run with --domain)');
 if (be.get("KYC_BYPASS") === "true") todo.push(["backend/.env", "KYC_BYPASS", "is true: NIN checks are skipped. Set false (it's ignored when NODE_ENV=production)"]);
 if ((be.get("STORAGE_DRIVER") || "local") === "local") todo.push(["backend/.env", "STORAGE_DRIVER", "is local: uploads are lost on most hosts when you redeploy. Use s3 (Cloudflare R2) on the live server"]);
 if ((be.get("NODE_ENV") || "") !== "production") todo.push(["backend/.env", "NODE_ENV", "set NODE_ENV=production on the live server (not on your laptop)"]);

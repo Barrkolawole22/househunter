@@ -1,4 +1,4 @@
-// HouseHunter homepage for new, logged-out visitors (batch 15; links updated in batch 17).
+// GoodNeighbour homepage for new, logged-out visitors (batch 15; links updated in batch 17).
 // Route: /welcome. Self-contained: imports no other app components.
 //
 // Live data, all optional (the page falls back to examples if any call fails):
@@ -35,7 +35,7 @@ const FEATURED_PATH = "/api/listings/search?verifiedOnly=true&sort=newest&limit=
 const EXAMPLE_RENT = 1200000; // used for the fee illustration only
 
 export const metadata: Metadata = {
-  title: "HouseHunter: your next home, before it’s listed",
+  title: "GoodNeighbour: your next home, before it’s listed",
   description:
     "Homes posted by the tenants moving out. Live in Lagos and Ibadan. Video tours, chat with the occupant, NIN-verified posters and payments through Paystack.",
 };
@@ -155,7 +155,7 @@ export default async function WelcomePage() {
     <div className={c("heroGridLines")}></div>
     <div className={c("wrap")}>
     <header className={c("nav")}>
-    <a href={F.links.home} className={c("logo serif")}><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M4 15 16 5l12 10v12a1 1 0 0 1-1 1h-7v-8h-8v8H5a1 1 0 0 1-1-1z" stroke="#A3CB62" strokeWidth="2.4" strokeLinejoin="round"/><circle cx="16" cy="15" r="2.6" fill="#A3CB62"/></svg>HouseHunter</a>
+    <a href={F.links.home} className={c("logo serif")}><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M4 15 16 5l12 10v12a1 1 0 0 1-1 1h-7v-8h-8v8H5a1 1 0 0 1-1-1z" stroke="#A3CB62" strokeWidth="2.4" strokeLinejoin="round"/><circle cx="16" cy="15" r="2.6" fill="#A3CB62"/></svg>GoodNeighbour</a>
     <nav aria-label="Main" className={c("navLinks")}>
     <a href={F.links.browse} className={c("navLink")}>Browse homes</a>
     <a href={F.links.how} className={c("navLink")}>How it works</a>
@@ -299,7 +299,7 @@ export default async function WelcomePage() {
     <div className={c("wrap")}>
     <div className={c("kicker")}>How it works</div>
     <h2 className={c("h2 serif")}>One home. Two people who <em>need each other.</em></h2>
-    <p className={c("sub")}>Someone is leaving a flat they know inside out. Someone else wants it. HouseHunter puts them in the same chat. <a href={F.links.how} className={c("inlineLink")}>Read the full guide</a></p>
+    <p className={c("sub")}>Someone is leaving a flat they know inside out. Someone else wants it. GoodNeighbour puts them in the same chat. <a href={F.links.how} className={c("inlineLink")}>Read the full guide</a></p>
     <div className={c("doorGrid")}>
     <div className={c("door doorDark")}>
     <svg className={c("doorDeco")} aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M4 15 16 5l12 10v12a1 1 0 0 1-1 1h-7v-8h-8v8H5a1 1 0 0 1-1-1z" stroke="#A3CB62" strokeWidth="1.2"/></svg>
@@ -323,7 +323,7 @@ export default async function WelcomePage() {
     </div>
     </section>
 
-    <section className={c("wrap")} aria-label="Why HouseHunter">
+    <section className={c("wrap")} aria-label="Why GoodNeighbour">
     <div className={c("kicker")}>Why it feels different</div>
     <h2 className={c("h2 serif")}>Everything you’d ask, <em>answered before you go.</em></h2>
     <div className={c("bgrid")}>
@@ -449,13 +449,13 @@ export default async function WelcomePage() {
     <footer className={c("footer")}>
     <div className={c("wrap")}>
     <div className={c("footRow")}>
-    <div className={c("footBrand")}><div className={c("footLogo serif")}>HouseHunter</div><p className={c("footTag")}>Homes across Nigeria, posted by the people moving out. Live in Lagos and Ibadan.</p></div>
+    <div className={c("footBrand")}><div className={c("footLogo serif")}>GoodNeighbour</div><p className={c("footTag")}>Homes across Nigeria, posted by the people moving out. Live in Lagos and Ibadan.</p></div>
     <div className={c("footCol")}><span className={c("footHead")}>Find</span><a href={F.links.browse}>Browse homes</a><a href={F.links.how}>How it works</a><a href={F.links.fees}>Fees</a></div>
     <div className={c("footCol")}><span className={c("footHead")}>Leave</span><a href={F.links.post}>Post your place</a><a href={F.links.signIn}>Sign in</a></div>
     <div className={c("footCol")}><span className={c("footHead")}>Help</span><a href={F.links.contact}>Contact support</a><a href={F.links.refund}>Refund policy</a><a href={F.links.guidelines}>Community guidelines</a></div>
     <div className={c("footCol")}><span className={c("footHead")}>Legal</span><a href={F.links.terms}>Terms of service</a><a href={F.links.privacy}>Privacy policy</a></div>
     </div>
-    <div className={c("footBottom")}><span>© 2026 HouseHunter Technologies Ltd</span><span>12 Admiralty, Lekki Expressway, Lagos</span></div>
+    <div className={c("footBottom")}><span>© 2026 GoodNeighbour</span><span>12 Admiralty, Lekki Expressway, Lagos</span></div>
     </div>
     </footer>
     </div>

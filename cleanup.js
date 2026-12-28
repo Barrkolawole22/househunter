@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HouseHunter cleanup: deletes backup copies and temporary files.
+ * GoodNeighbour cleanup: deletes backup copies and temporary files.
  *
  * Run from the househunter folder:
  *   node cleanup.js                  -> dry run: lists what would be deleted, deletes nothing

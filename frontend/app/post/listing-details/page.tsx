@@ -183,7 +183,7 @@ function ListingDetailsPage() {
 
       {priceNum > 0 && (
         <div className="mx-5 mb-3.5 rounded-2xl bg-blue/5 px-3.5 py-3 text-meta text-ink/65">
-          Estimated HouseHunter service fee
+          Estimated GoodNeighbour service fee
           {priceNum < feeConfig.lowRentThreshold
             ? " (flat, for rent under " + formatNaira(feeConfig.lowRentThreshold) + ")"
             : ` (${feeConfig.serviceFeePercent}% of annual rent)`}

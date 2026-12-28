@@ -1,4 +1,4 @@
-/* HouseHunter homepage (batch 15, links batch 17). Shared with the design canvas artboard. */
+/* GoodNeighbour homepage (batch 15, links batch 17). Shared with the design canvas artboard. */
 .hh{--hh-serif:"Fraunces";--hh-sans:"Inter";--ink:#0E1509;--night2:#16240F;--green:#3F6614;--lime:#A3CB62;--amber:#F2A945;--brown:#8A5300;--paper:#F3EDE1;--card:#FDFBF7;--cream:#EEEAE0;--text:#1A1A1A;--muted:#5C5F63;font-family:var(--hh-sans),Inter,system-ui,sans-serif;background:var(--paper);color:var(--text);font-size:16px;line-height:1.5;min-height:100vh;overflow-x:hidden}
 .hh a{color:inherit;text-decoration:none}
 .hh .lcard{color:var(--text)}
