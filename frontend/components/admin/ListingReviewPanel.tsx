@@ -210,7 +210,7 @@ export function ListingReviewPanel({ id }: { id: string }) {
                       <img src={resolveUploadUrl(item.url)} alt="Listing photo" className="aspect-square w-full rounded-md object-cover" />
                     </a>
                   ) : (
-                    <ListingVideo id={item.videoId!} className="aspect-square" />
+                    <ListingVideo id={item.videoId!} />
                   )}
                   <div className={`mt-1 font-semibold ${item.source === "live" ? "text-green" : "text-accent-ink"}`}>
                     {item.source === "live" ? "Live" : "Uploaded"}
