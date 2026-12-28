@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ListingVideo } from "@/components/ui/ListingVideo";
 import { Btn } from "@/components/admin/DataTable";
 import { CheckIcon } from "@/components/icons/Icons";
 import { resolveUploadUrl, ApiError } from "@/lib/api-client";
@@ -209,14 +210,7 @@ export function ListingReviewPanel({ id }: { id: string }) {
                       <img src={resolveUploadUrl(item.url)} alt="Listing photo" className="aspect-square w-full rounded-md object-cover" />
                     </a>
                   ) : (
-                    <a
-                      href={`https://iframe.videodelivery.net/${item.videoId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex aspect-square items-center justify-center rounded-md bg-paper font-semibold text-blue underline"
-                    >
-                      Play video
-                    </a>
+                    <ListingVideo id={item.videoId!} className="aspect-square" />
                   )}
                   <div className={`mt-1 font-semibold ${item.source === "live" ? "text-green" : "text-accent-ink"}`}>
                     {item.source === "live" ? "Live" : "Uploaded"}

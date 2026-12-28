@@ -103,6 +103,7 @@ export interface Listing {
   price: number; // annual rent, naira
   agencyFee?: number;
   expired?: boolean;
+  videoIds?: string[];
   editsLeft?: number; // owner only
   serviceFeePercent: number; // B1: the fee is this % of `price` — verifiable by anyone
   serviceFee: number;

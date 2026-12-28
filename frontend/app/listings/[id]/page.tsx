@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppScreen } from "@/components/app/AppScreen";
 import { PriceBreakdownCard } from "@/components/app/PriceBreakdownCard";
 import { MapPreview } from "@/components/app/MapPreview";
+import { ListingVideo } from "@/components/ui/ListingVideo";
 import { RealMap } from "@/components/app/RealMap";
 import { ListingDetailSkeleton } from "@/components/ui/Skeleton";
 import { useCachedData } from "@/lib/use-cached-data";
@@ -424,6 +425,17 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
             {listing.description?.trim() && (
               <p className="mt-5 whitespace-pre-line text-body text-ink/85">{listing.description.trim()}</p>
             )}
+
+            {listing.videoIds?.length ? (
+              <>
+                <h2 className="mb-3 mt-7 text-title font-semibold">Video tour</h2>
+                <div className="space-y-3">
+                  {listing.videoIds.map((videoId) => (
+                    <ListingVideo key={videoId} id={videoId} />
+                  ))}
+                </div>
+              </>
+            ) : null}
 
             <div className="mt-7 lg:hidden">
               <PriceBreakdownCard listing={listing} showSavings={!hasViewingAccess && !listing.isOwner} />

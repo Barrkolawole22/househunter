@@ -93,6 +93,7 @@ export function toListingDTO(
     // durationLabel falls back to "0:00" when there is no video. This says whether
     // there actually is one.
     hasVideo: Boolean(listing.video?.url),
+    videoIds: [listing.video?.streamId, listing.uploadedVideo?.streamId].filter(Boolean),
     // Area-level position for the map view, to everyone. Rounded to 2 decimal places
     // (roughly 1.1 km), so it shows the neighbourhood without revealing the house;
     // the exact gps above stays behind viewing access as before.
