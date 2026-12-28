@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Btn } from "@/components/admin/DataTable";
+import { Btn, DataTable } from "@/components/admin/DataTable";
 import { ApiError } from "@/lib/api-client";
 import { getRevenue, downloadRevenueCsv, type RevenueReport, type RevenueFigures } from "@/lib/api/admin";
 
@@ -237,20 +237,9 @@ export default function AdminRevenuePage() {
                 ))}
               </div>
 
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-caption">
-                  <thead className="border-b border-line-admin text-grey">
-                    <tr>
-                      <th className="py-2 font-semibold">Month</th>
-                      <th className="py-2 text-right font-semibold">Homes let</th>
-                      <th className="py-2 text-right font-semibold">Service fees</th>
-                      <th className="py-2 text-right font-semibold">Commitment</th>
-                      <th className="py-2 text-right font-semibold">Gross</th>
-                      <th className="py-2 text-right font-semibold">Paid out</th>
-                      <th className="py-2 text-right font-semibold">Net</th>
-                    </tr>
-                  </thead>
-                  <tbody className="font-data">
+              <div className="mt-4 font-data">
+                <DataTable columns={["Month", "Homes let", "Service fees", "Commitment", "Gross", "Paid out", "Net"]}>
+
                     {[...data.months].reverse().map((m) => (
                       <tr key={m.month} className="border-b border-line-admin last:border-b-0">
                         <td className="py-1.5 font-sans font-semibold">{monthLabel(m.month)}</td>
@@ -262,8 +251,7 @@ export default function AdminRevenuePage() {
                         <td className="py-1.5 text-right font-semibold">{m.gross || m.costs ? short(m.net) : "–"}</td>
                       </tr>
                     ))}
-                  </tbody>
-                </table>
+                </DataTable>
               </div>
             </div>
 

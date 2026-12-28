@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Btn } from "@/components/admin/DataTable";
+import { Btn, DataTable } from "@/components/admin/DataTable";
 import { ApiError } from "@/lib/api-client";
 import { getListingStates } from "@/lib/api/admin";
 import {
@@ -220,18 +220,8 @@ export default function AdminMarketingPage() {
           ) : campaigns.length === 0 ? (
             <div className="p-8 text-center text-meta text-grey">No campaigns yet. Start with &ldquo;New campaign&rdquo;.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-meta">
-                <thead className="border-b border-line-admin bg-paper/60 text-caption text-grey">
-                  <tr>
-                    <th className="px-4 py-2.5 font-semibold">Campaign</th>
-                    <th className="px-4 py-2.5 font-semibold">Audience</th>
-                    <th className="px-4 py-2.5 font-semibold">Status</th>
-                    <th className="px-4 py-2.5 font-semibold">Progress</th>
-                    <th className="px-4 py-2.5 font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <DataTable columns={["Campaign", "Audience", "Status", "Progress", "Actions"]}>
+
                   {campaigns.map((c) => {
                     const pct = c.total ? Math.round(((c.sent + c.failed) / c.total) * 100) : 0;
                     return (
@@ -300,9 +290,7 @@ export default function AdminMarketingPage() {
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </div>
       )}

@@ -1,4 +1,27 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useId, type ReactNode } from "react";
+
+/** Below md each row becomes a card, with the column name above each value.
+ *  Unlayered CSS, so it overrides the cells' utility classes. */
+function cardCss(id: string, columns: string[]) {
+  const t = `[data-cards="${id}"]`;
+  const labels = columns
+    .map((c, i) => (i && c ? `${t} td:nth-child(${i + 1}):not([colspan])::before{content:${JSON.stringify(c)}}` : ""))
+    .join("");
+  return `@media (max-width:767px){
+${t} table,${t} tbody,${t} tr,${t} td{display:block;width:100%;min-width:0}
+${t} thead{display:none}
+${t} tr{padding:8px 0;border-bottom:1px solid var(--color-line-admin)}
+${t} tr:last-child{border-bottom:0}
+${t} td{border:0;padding:5px 12px;text-align:left}
+${t} td::before{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.55}
+${t} td div.flex{flex-wrap:wrap}
+${t} td a,${t} td button{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+${t} tr{display:grid;grid-template-columns:1fr 1fr}
+${t} td:first-child,${t} td:last-child,${t} td[colspan]{grid-column:1/-1}
+${labels}}`;
+}
 
 export function DataTable({
   columns,
@@ -7,9 +30,10 @@ export function DataTable({
   columns: string[];
   children: ReactNode;
 }) {
+  const id = useId();
   return (
-    // Scrolls sideways on phones instead of clipping the right-hand columns.
-    <div className="mb-4 overflow-x-auto rounded-[14px] border border-line-admin bg-white">
+    <div data-cards={id} className="mb-4 overflow-x-auto rounded-[14px] border border-line-admin bg-white">
+      <style>{cardCss(id, columns)}</style>
       <table className="w-full min-w-[640px] border-collapse text-meta">
         <thead>
           <tr>
