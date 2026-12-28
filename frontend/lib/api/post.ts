@@ -96,11 +96,19 @@ export async function uploadTenancyAgreement(file: Blob): Promise<{ success: boo
   return apiUpload("/api/post/tenancy-agreement", form);
 }
 
+/** GET /api/post/address: the area the staged pin resolves to. */
+export async function getPinAddress(): Promise<{ areaTag: string }> {
+  return apiFetch("/api/post/address");
+}
+
+/** POST /api/post/:listingId/renew: still available, keep it listed. */
+export async function renewListing(listingId: string): Promise<{ success: boolean }> {
+  return apiFetch(`/api/post/${listingId}/renew`, { method: "POST" });
+}
+
 export interface ListingDetailsInput {
-  title: string;
   price: number;
   agencyFee?: number;
-  areaTag: string;
   bedrooms: BedroomType;
   description: string;
   tags: string[];
@@ -148,7 +156,7 @@ export async function getMyListings(): Promise<Listing[]> {
  *  rejected listing moves it back to pending_review automatically. */
 export async function editListing(
   listingId: string,
-  updates: Partial<Pick<ListingDetailsInput, "title" | "price" | "agencyFee" | "areaTag" | "bedrooms" | "description" | "tags">>
+  updates: Partial<Pick<ListingDetailsInput, "price" | "agencyFee" | "bedrooms" | "description" | "tags">>
 ): Promise<{ success: boolean }> {
   return apiFetch(`/api/post/${listingId}`, { method: "PATCH", body: updates });
 }

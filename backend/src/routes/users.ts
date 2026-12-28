@@ -69,7 +69,7 @@ export default async function usersRoutes(app: FastifyInstance) {
     const poster = await UserModel.findById(id);
     if (!poster || poster.deletedAt || poster.suspended) throw notFound("Profile not found");
 
-    const listings = await ListingModel.find({ occupantId: poster._id, status: "live" })
+    const listings = await ListingModel.find({ occupantId: poster._id, status: "live", moveOutDate: { $gte: new Date() } })
       .sort({ createdAt: -1 })
       .limit(20);
     if (listings.length === 0 && poster._id.toString() !== viewer._id.toString()) {

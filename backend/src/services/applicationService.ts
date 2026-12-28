@@ -30,6 +30,7 @@ export async function createApplication(listingId: string, renterId: string) {
   const listing = await ListingModel.findById(listingId);
   if (!listing) throw notFound("Listing not found");
   if (listing.status !== "live") throw conflict("Listing is not open for applications");
+  if (listing.moveOutDate < new Date()) throw conflict("This listing has expired and is not taking applications");
   // A-fix: nothing previously stopped the occupant who posted a listing (or any
   // non-renter account) from applying to it — there was no role check on this path
   // at all, and no self-apply check either.

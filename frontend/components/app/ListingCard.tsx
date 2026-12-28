@@ -114,7 +114,7 @@ export function ListingCard({ listing, priority = false }: { listing: Listing; p
           </span>
           <span className="text-meta text-muted">/ year</span>
         </div>
-        <h3 className="mt-0.5 truncate text-body font-semibold leading-snug">
+        <h3 className="mt-0.5 line-clamp-2 text-body font-semibold leading-snug">
           {/* Stretched link: the whole card is clickable, but stays one link. */}
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {listing.title}

@@ -30,6 +30,7 @@ import { resolveClientOrigin } from "../utils/requestOrigin.js";
 import { sendEmail, listingSubmittedEmail } from "../services/email.js";
 import { uploadVideoBuffer, formatDurationLabel, isVideoUploadConfigured } from "../services/cloudflareStream.js";
 import { reverseGeocode } from "../services/googleMaps.js";
+import { listingTitle } from "../utils/listingTitle.js";
 import { initializeTransaction } from "../services/paystack.js";
 import { saveUpload } from "../services/fileStorage.js";
 import { env } from "../config/env.js";
@@ -455,7 +456,21 @@ export default async function postRoutes(app: FastifyInstance) {
     if (body.listingId) {
       const { listing } = await mediaTarget(user, body.listingId);
       if (isLivePin(listing!.gps)) throw conflict("This listing is already pinned. Contact support if the pin is wrong.");
-      await ListingModel.updateOne({ _id: listing!._id }, { $set: { gps } });
+      const place = await reverseGeocode(gps.lat, gps.lng);
+      if (!place) throw badRequest("We couldn't read the address at this pin. Try again in a minute.");
+      await ListingModel.updateOne(
+        { _id: listing!._id },
+        {
+          $set: {
+            gps,
+            location: place.formattedAddress,
+            areaTag: place.areaTag,
+            state: place.state,
+            title: listingTitle(listing!.bedrooms, place.areaTag),
+            addressFromPin: true,
+          },
+        }
+      );
     } else {
       await UserModel.findByIdAndUpdate(user._id, {
         $set: { "draftAssets.gps": gps },
@@ -463,6 +478,35 @@ export default async function postRoutes(app: FastifyInstance) {
       });
     }
     reply.send({ success: true, accuracyMeters: body.accuracyMeters });
+  });
+
+  // GET /api/post/address: what the staged pin will be published as.
+  app.get("/api/post/address", { preHandler: app.authenticate }, async (req) => {
+    const fresh = await UserModel.findById((req as any).currentUser._id);
+    const pin = fresh?.draftAssets?.gps;
+    if (!isLivePin(pin)) throw badRequest("Pin the property's location while you're there first.");
+    const place = await reverseGeocode(pin.lat, pin.lng);
+    if (!place) throw badRequest("We couldn't read the address at your pin. Try again in a minute.");
+    return { areaTag: place.areaTag };
+  });
+
+  // POST /api/post/:listingId/renew: the poster confirms the home is still available.
+  app.post("/api/post/:listingId/renew", { preHandler: app.authenticate }, async (req) => {
+    const { listingId } = req.params as { listingId: string };
+    const { listing } = await mediaTarget((req as any).currentUser, listingId);
+    const moveOutDate = defaultMoveOutDate();
+    await ListingModel.updateOne(
+      { _id: listing!._id },
+      {
+        $set: {
+          moveOutDate,
+          "lifecycle.checkInDueAt": computeCheckInDueDate(moveOutDate),
+          "lifecycle.reconfirmed": true,
+          "lifecycle.flaggedForReview": false,
+        },
+      }
+    );
+    return { success: true };
   });
 
   // POST /api/post/details — creates the draft Listing, pulling in everything staged
@@ -486,10 +530,8 @@ export default async function postRoutes(app: FastifyInstance) {
 
     const body = z
       .object({
-        title: z.string().min(1),
         price: z.number().positive(),
         agencyFee: z.number().positive().optional(),
-        areaTag: z.string().min(1),
         bedrooms: z.enum(BEDROOM_TYPES),
         description: z.string().default(""),
         tags: z.array(z.string()).default([]),
@@ -503,23 +545,19 @@ export default async function postRoutes(app: FastifyInstance) {
     const savings = body.agencyFee !== undefined ? body.agencyFee - fees.serviceFee : undefined;
     const moveOutDate = defaultMoveOutDate();
 
-    let location = body.areaTag;
-    let areaTag = body.areaTag;
-    let state: string | undefined;
-    if (draft.gps) {
-      const geocoded = await reverseGeocode(draft.gps.lat, draft.gps.lng);
-      location = geocoded.formattedAddress !== "Unknown location" ? geocoded.formattedAddress : location;
-      areaTag = geocoded.areaTag !== "Unknown area" ? geocoded.areaTag : areaTag;
-      state = geocoded.state ?? state;
-    }
+    // The address and title come from the live pin only.
+    if (!isLivePin(draft.gps)) throw badRequest("Pin the property's location while you're there first.");
+    const place = await reverseGeocode(draft.gps.lat, draft.gps.lng);
+    if (!place) throw badRequest("We couldn't read the address at your pin. Try again in a minute.");
 
     const listing = await ListingModel.create({
       occupantId: user._id,
-      title: body.title,
+      title: listingTitle(body.bedrooms, place.areaTag),
       description: body.description,
-      location,
-      areaTag,
-      state,
+      location: place.formattedAddress,
+      areaTag: place.areaTag,
+      state: place.state,
+      addressFromPin: true,
       bedrooms: body.bedrooms,
       price: body.price,
       agencyFee: body.agencyFee,
@@ -669,10 +707,8 @@ export default async function postRoutes(app: FastifyInstance) {
 
     const body = z
       .object({
-        title: z.string().min(1).optional(),
         price: z.number().positive().optional(),
         agencyFee: z.number().positive().optional(),
-        areaTag: z.string().min(1).optional(),
         bedrooms: z.enum(BEDROOM_TYPES).optional(),
         description: z.string().optional(),
         tags: z.array(z.string()).optional(),
@@ -698,6 +734,7 @@ export default async function postRoutes(app: FastifyInstance) {
     }
 
     Object.assign(listing, body);
+    if (body.bedrooms && listing.addressFromPin) listing.title = listingTitle(listing.bedrooms, listing.areaTag);
     if (priceChanged) {
       const fees = computeFees({ price: listing.price });
       listing.serviceFee = fees.serviceFee;

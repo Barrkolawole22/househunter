@@ -38,7 +38,8 @@ export interface IListing {
   description: string;
   location: string;
   areaTag: string;
-  state?: string; // Nigeria state, mirrors User.draftAssets.manualLocation.state — used for search filtering
+  state?: string; // Nigeria state, used for search filtering
+  addressFromPin?: boolean; // title, address and state were generated from the live pin
   bedrooms: BedroomType;
   price: number;
   agencyFee?: number; // B1: informational only ("for comparison") — never used in fee math
@@ -131,6 +132,7 @@ const listingSchema = new Schema<IListing>(
     location: { type: String, required: true },
     areaTag: { type: String, required: true, index: true },
     state: { type: String, index: true },
+    addressFromPin: { type: Boolean, default: false },
     bedrooms: { type: String, enum: BEDROOM_TYPES, required: true, index: true },
     price: { type: Number, required: true },
     agencyFee: { type: Number },

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { useRouter } from "next/navigation";
 import { AppScreen } from "@/components/app/AppScreen";
-import { submitListingDetails, setInspectionSlots } from "@/lib/api/post";
+import { submitListingDetails, setInspectionSlots, getPinAddress } from "@/lib/api/post";
 import { BEDROOM_TYPES, BEDROOM_TYPE_LABELS, type BedroomType } from "@/lib/listing-taxonomy";
 import { CheckIcon } from "@/components/icons/Icons";
 import { formatNaira } from "@/lib/format";
@@ -23,8 +23,14 @@ const TAG_OPTIONS = [
 
 function ListingDetailsPage() {
   const router = useRouter();
-  const [title, setTitle] = useState("");
+  // Title and area come from the pin; the poster can't type them.
   const [areaTag, setAreaTag] = useState("");
+  const [addressError, setAddressError] = useState("");
+  useEffect(() => {
+    getPinAddress()
+      .then((r) => setAreaTag(r.areaTag))
+      .catch((err) => setAddressError(err instanceof Error ? err.message : "Couldn't read your pin."));
+  }, []);
   const [bedrooms, setBedrooms] = useState<BedroomType | null>(null);
   const [price, setPrice] = useState("");
   const [agencyFee, setAgencyFee] = useState("");
@@ -66,8 +72,7 @@ function ListingDetailsPage() {
 
   const filledSlots = slots.filter(Boolean);
   const valid =
-    title.trim().length > 3 &&
-    areaTag.trim().length > 1 &&
+    Boolean(areaTag) &&
     Boolean(bedrooms) &&
     priceNum > 0 &&
     filledSlots.length > 0 &&
@@ -79,10 +84,8 @@ function ListingDetailsPage() {
     setSubmitting(true);
     try {
       const res = await submitListingDetails({
-        title: title.trim(),
         price: priceNum,
         agencyFee: agencyFeeNum > 0 ? agencyFeeNum : undefined,
-        areaTag: areaTag.trim(),
         bedrooms,
         description: description.trim(),
         tags,
@@ -92,8 +95,8 @@ function ListingDetailsPage() {
         filledSlots.map((s) => new Date(s).toISOString())
       );
       router.push(`/post/review?listingId=${encodeURIComponent(res.listingId)}`);
-    } catch {
-      setSlotError("Couldn't save inspection slots — make sure each one is in the future.");
+    } catch (err) {
+      setSlotError(err instanceof Error ? err.message : "Couldn't save. Make sure each slot is in the future.");
       setSubmitting(false);
     }
   };
@@ -120,26 +123,17 @@ function ListingDetailsPage() {
         </div>
       </div>
 
-      <div className="mx-5 mb-3.5">
-        <label className="mb-1.5 block text-meta font-medium text-ink">Listing title</label>
-        <input
-          name="title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. 2 Bed Flat · Off Freedom Way"
-          className="w-full rounded-[var(--radius-control)] border border-line bg-field px-3.5 py-3 text-body outline-none placeholder:text-muted focus:border-primary"
-        />
-      </div>
-
-      <div className="mx-5 mb-3.5">
-        <label className="mb-1.5 block text-meta font-medium text-ink">Area / neighbourhood</label>
-        <input
-          name="areaTag"
-          value={areaTag}
-          onChange={(e) => setAreaTag(e.target.value)}
-          placeholder="e.g. Lekki, Lagos"
-          className="w-full rounded-[var(--radius-control)] border border-line bg-field px-3.5 py-3 text-body outline-none placeholder:text-muted focus:border-primary"
-        />
+      <div className="mx-5 mb-3.5 rounded-2xl bg-paper-2 p-3.5">
+        <div className="text-caption text-muted">Title and area, set from your pin</div>
+        {areaTag ? (
+          <div className="text-body font-semibold">
+            {bedrooms ? BEDROOM_TYPE_LABELS[bedrooms] : "Home"} in {areaTag}
+          </div>
+        ) : addressError ? (
+          <div className="text-meta text-red">{addressError}</div>
+        ) : (
+          <div className="text-meta text-muted">Reading your pin…</div>
+        )}
       </div>
 
       <div className="mx-5 mb-3.5">

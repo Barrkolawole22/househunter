@@ -11,7 +11,8 @@ describe("computeFees", () => {
 
   it("at the threshold the percentage fee applies and the deposit counts toward it", () => {
     const f = computeFees({ price: env.lowRentThreshold });
-    expect(f.serviceFee).toBe(Math.round(env.lowRentThreshold * (env.serviceFeePercentOfRent / 100)));
+    expect(f.serviceFee).toBe(Math.max(Math.round(env.lowRentThreshold * 0.1), f.viewingDeposit));
+    expect(computeFees({ price: 2_500_000 }).serviceFee).toBe(250_000);
     expect(f.balancePayment).toBe(Math.max(f.serviceFee - f.viewingDeposit, 0));
   });
 

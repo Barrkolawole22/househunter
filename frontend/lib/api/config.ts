@@ -19,7 +19,7 @@ const FALLBACK: PublicConfig = {
   viewingDeposit: 30000,
   commitmentFee: 1000,
   posterIncentive: 25000,
-  serviceFeePercent: 20,
+  serviceFeePercent: 10,
   lowRentThreshold: 150000,
 };
 
@@ -40,5 +40,5 @@ export function usePublicConfig(): PublicConfig {
 export function estimateServiceFee(price: number, cfg: PublicConfig): number {
   if (!price) return 0;
   if (price < cfg.lowRentThreshold) return cfg.viewingDeposit;
-  return Math.round(price * (cfg.serviceFeePercent / 100));
+  return Math.max(Math.round(price * (cfg.serviceFeePercent / 100)), cfg.viewingDeposit);
 }

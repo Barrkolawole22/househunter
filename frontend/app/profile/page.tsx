@@ -432,8 +432,8 @@ function ProfilePage() {
               {myListings.map((l) => (
                 <li key={l.id} className="flex items-center gap-3 px-4 py-3">
                   <Link href={`/listings/${l.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold">{l.title}</span>
-                    <span className="block text-meta capitalize text-muted">{l.status.replace(/_/g, " ")}</span>
+                    <span className="line-clamp-2 text-body font-semibold">{l.title}</span>
+                    <span className="block text-meta capitalize text-muted">{l.expired ? "Expired: tap, then Edit to renew" : l.status.replace(/_/g, " ")}</span>
                   </Link>
                   <Link
                     href={`/post/applicants/${l.id}`}

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
 import { RequireAuth } from "@/components/app/RequireAuth";
 import { getListing } from "@/lib/api/listings";
-import { editListing, addListingPhotos, removeListingPhoto, getMediaStatus } from "@/lib/api/post";
+import { editListing, addListingPhotos, removeListingPhoto, getMediaStatus, renewListing } from "@/lib/api/post";
 import { LockIcon } from "@/components/icons/Icons";
 import { BEDROOM_TYPES, BEDROOM_TYPE_LABELS, type BedroomType } from "@/lib/listing-taxonomy";
 import { ApiError, resolveUploadUrl } from "@/lib/api-client";
@@ -17,8 +17,6 @@ function EditListingContent({ id }: { id: string }) {
   const router = useRouter();
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
-  const [title, setTitle] = useState("");
-  const [areaTag, setAreaTag] = useState("");
   const [bedrooms, setBedrooms] = useState<BedroomType | null>(null);
   const [price, setPrice] = useState("");
   const [agencyFee, setAgencyFee] = useState("");
@@ -36,8 +34,6 @@ function EditListingContent({ id }: { id: string }) {
       if (l) {
         setListing(l);
         setPhotos(l.photoUrls ?? []);
-        setTitle(l.title);
-        setAreaTag(l.areaTag);
         setBedrooms(l.bedrooms);
         setPrice(String(l.price));
         setAgencyFee(l.agencyFee ? String(l.agencyFee) : "");
@@ -55,7 +51,7 @@ function EditListingContent({ id }: { id: string }) {
   }, [id, photos]);
 
   const priceNum = Number(price);
-  const valid = title.trim().length > 3 && areaTag.trim().length > 1 && Boolean(bedrooms) && priceNum > 0;
+  const valid = Boolean(bedrooms) && priceNum > 0;
 
   const handleSave = async () => {
     if (!valid || !bedrooms) return;
@@ -63,8 +59,6 @@ function EditListingContent({ id }: { id: string }) {
     setSubmitting(true);
     try {
       await editListing(id, {
-        title: title.trim(),
-        areaTag: areaTag.trim(),
         bedrooms,
         price: priceNum,
         agencyFee: agencyFee ? Number(agencyFee) : undefined,
@@ -103,6 +97,16 @@ function EditListingContent({ id }: { id: string }) {
       setError(err instanceof ApiError ? err.message : "Couldn't remove that photo.");
     } finally {
       setPhotoBusy(false);
+    }
+  };
+
+  const handleRenew = async () => {
+    setError(null);
+    try {
+      await renewListing(id);
+      setListing((l) => (l ? { ...l, expired: false } : l));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't renew. Try again.");
     }
   };
 
@@ -245,22 +249,23 @@ function EditListingContent({ id }: { id: string }) {
         <span className="text-meta font-semibold text-primary">View →</span>
       </Link>
 
-      <div className="mx-5 mb-3.5">
-        <label className="mb-1.5 block text-meta font-medium text-ink">Title</label>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-[var(--radius-control)] border border-line bg-field px-3.5 py-3 text-body outline-none placeholder:text-muted focus:border-primary"
-        />
-      </div>
+      {listing.expired && (
+        <div className="mx-5 mb-3.5 rounded-2xl bg-amber-soft p-3.5">
+          <p className="mb-2 text-meta">This listing has expired, so renters can&apos;t find or apply to it.</p>
+          <button
+            type="button"
+            onClick={handleRenew}
+            className="pressable w-full rounded-[var(--radius-control)] bg-primary py-3 text-meta font-semibold text-on-primary"
+          >
+            Still available: keep it listed
+          </button>
+        </div>
+      )}
 
-      <div className="mx-5 mb-3.5">
-        <label className="mb-1.5 block text-meta font-medium text-ink">Area / neighbourhood</label>
-        <input
-          value={areaTag}
-          onChange={(e) => setAreaTag(e.target.value)}
-          className="w-full rounded-[var(--radius-control)] border border-line bg-field px-3.5 py-3 text-body outline-none placeholder:text-muted focus:border-primary"
-        />
+      <div className="mx-5 mb-3.5 rounded-2xl bg-paper-2 p-3.5">
+        <div className="text-caption text-muted">Title and area, set from the location pin</div>
+        <div className="text-body font-semibold">{listing.title}</div>
+        <div className="text-meta text-muted">{listing.areaTag}</div>
       </div>
 
       <div className="mx-5 mb-3.5">

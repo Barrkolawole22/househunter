@@ -33,7 +33,7 @@ describe("GET /api/config/public", () => {
     const app = Fastify();
     await app.register((await import("../src/routes/config.js")).default);
     const res = await app.inject({ method: "GET", url: "/api/config/public" });
-    expect(res.json()).toMatchObject({ viewingDeposit: 35000, serviceFeePercent: 15, commitmentFee: expect.any(Number) });
+    expect(res.json()).toMatchObject({ viewingDeposit: 35000, serviceFeePercent: 10, commitmentFee: expect.any(Number) });
     await app.close();
   });
 });

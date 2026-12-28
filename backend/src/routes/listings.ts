@@ -50,7 +50,7 @@ export type ListingSearchQuery = z.infer<typeof searchQuerySchema>;
  * would let anyone confirm a listing sits on a given street.
  */
 export async function buildSearchFilter(q: Partial<ListingSearchQuery>, requester?: any) {
-  const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] } };
+  const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] }, moveOutDate: { $gte: new Date() } };
   if (requester) {
     const hidden = await blockedCounterpartyIds(requester._id.toString());
     if (hidden.length > 0) filter.occupantId = { $nin: hidden };
@@ -90,7 +90,7 @@ export default async function listingsRoutes(app: FastifyInstance) {
       })
       .parse(req.query);
 
-    const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] } };
+    const filter: Record<string, unknown> = { status: { $in: ["live", "pending_review"] }, moveOutDate: { $gte: new Date() } };
     const requester = (req as any).currentUser;
     if (requester) {
       const hidden = await blockedCounterpartyIds(requester._id.toString());

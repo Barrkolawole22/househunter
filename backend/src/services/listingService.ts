@@ -21,17 +21,16 @@ export function listingMediaSet(listing: IListing): MediaSet {
  *   incentive is the flat env.occupantIncentiveAmount (₦25,000), same as any other
  *   listing, via platformOccupantSplit(); the platform keeps the rest.
  * - At or above the threshold: Service Fee = env.serviceFeePercentOfRent% of rent
- *   (capped at 20%). The ₦30,000 already paid as the viewing deposit counts toward
+ *   The ₦30,000 already paid as the viewing deposit counts toward
  *   it; balancePayment is whatever's left, collected on acceptance.
- *   (20% of exactly ₦150,000 = ₦30,000 — balancePayment is 0 right at the boundary,
- *   which is intentional, not a bug.)
+ *   The fee is never less than the deposit.
  */
 export function computeFees(params: { price: number }) {
   const viewingDeposit = env.viewingDepositAmount;
   if (params.price < env.lowRentThreshold) {
     return { serviceFee: viewingDeposit, viewingDeposit, balancePayment: 0 };
   }
-  const serviceFee = Math.round(params.price * (env.serviceFeePercentOfRent / 100));
+  const serviceFee = Math.max(Math.round(params.price * (env.serviceFeePercentOfRent / 100)), viewingDeposit);
   const balancePayment = Math.max(serviceFee - viewingDeposit, 0);
   return { serviceFee, viewingDeposit, balancePayment };
 }

@@ -11,6 +11,7 @@ import privateUploadsPlugin from "./plugins/privateUploads.js";
 import { HttpError } from "./utils/errors.js";
 import { startChatEventStream, stopChatEventStream, chatEventsShared } from "./services/chatEvents.js";
 import { startScheduledJobs } from "./jobs/scheduledJobs.js";
+import { repairListings } from "./services/dataRepair.js";
 import { UPLOAD_ROOT, assertStorageConfigured } from "./services/fileStorage.js";
 import { initMonitoring, captureError, flushMonitoring } from "./services/monitoring.js";
 import mongoose from "mongoose";
@@ -226,6 +227,7 @@ async function main() {
   // reminders, emails and payouts. Set RUN_SCHEDULED_JOBS=false on all but one.
   if (env.runScheduledJobs) {
     startScheduledJobs();
+    void repairListings().catch((err) => captureError(err, { job: "repair listings" }));
     // Batch 17: sends marketing emails a few at a time; resumes after restarts.
     startMarketingSender((userId) => app.jwt.sign({ sub: userId, purpose: "unsubscribe" }, { expiresIn: "3650d" }));
   }

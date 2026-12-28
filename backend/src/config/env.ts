@@ -66,13 +66,8 @@ export const env = {
   lifecycleCheckinDaysBefore: Number(process.env.LIFECYCLE_CHECKIN_DAYS_BEFORE ?? 3),
   disputeWindowHours: Number(process.env.DISPUTE_WINDOW_HOURS ?? 48),
 
-  // B1 fix: Service Fee is now a fixed % of the annual rent shown on the listing itself
-  // (a number every renter can already see and sanity-check), not a self-reported
-  // "equivalent agency fee" the occupant has an incentive to inflate. Default of 2%
-  // preserves the old typical magnitude (20% of a ~10%-of-rent agency fee ≈ 2% of rent).
-  // Service Fee is capped at this % of the listing's annual rent (B1: anchored to the
-  // rent shown on the listing itself, never the self-reported "equivalent agency fee").
-  serviceFeePercentOfRent: Number(process.env.SERVICE_FEE_PERCENT_OF_RENT ?? 20),
+  // Service fee: this % of one year's rent, charged only when a renter accepts.
+  serviceFeePercentOfRent: 10, // fixed by the published terms, deliberately not configurable
 
   // Hardcoded, flat viewing-access deposit — same for every listing, reusable across
   // listings until the renter accepts a house (see services/listingService.ts's
