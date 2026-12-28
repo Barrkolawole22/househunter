@@ -30,6 +30,7 @@ import { resolveClientOrigin } from "../utils/requestOrigin.js";
 import { sendEmail, listingSubmittedEmail } from "../services/email.js";
 import { uploadVideoBuffer, formatDurationLabel, isVideoUploadConfigured } from "../services/cloudflareStream.js";
 import { reverseGeocode } from "../services/googleMaps.js";
+import { MAX_LISTING_EDITS, changesSomething, editsCount, editsLeft } from "../utils/editLimit.js";
 import { listingTitle } from "../utils/listingTitle.js";
 import { initializeTransaction } from "../services/paystack.js";
 import { saveUpload } from "../services/fileStorage.js";
@@ -721,6 +722,23 @@ export default async function postRoutes(app: FastifyInstance) {
     const oldPrice = listing.price;
     const priceChanged = body.price !== undefined && body.price !== oldPrice;
 
+    if (!changesSomething(listing.toObject(), body)) {
+      return reply.send({ success: true, editsLeft: editsLeft(listing.editCount) });
+    }
+    let used = listing.editCount ?? 0;
+    if (editsCount(listing.status)) {
+      // One atomic step, so two quick saves can't both take the last edit.
+      const reserved = await ListingModel.findOneAndUpdate(
+        { _id: listing._id, editCount: { $not: { $gte: MAX_LISTING_EDITS } } },
+        { $inc: { editCount: 1 } },
+        { new: true }
+      );
+      if (!reserved) {
+        throw conflict(`You've used all ${MAX_LISTING_EDITS} edits on this listing. Contact support for more changes.`);
+      }
+      used = reserved.editCount ?? used + 1;
+    }
+
     Object.assign(listing, body);
     if (body.bedrooms && listing.addressFromPin) listing.title = listingTitle(listing.bedrooms, listing.areaTag);
     if (priceChanged) {
@@ -739,6 +757,6 @@ export default async function postRoutes(app: FastifyInstance) {
       const told = await notifyApplicantsOfRent(listing);
       if (listing.status === "live") void alertWatchlistPriceChange(listing, oldPrice, listing.price, told);
     }
-    reply.send({ success: true });
+    reply.send({ success: true, editsLeft: editsLeft(used) });
   });
 }

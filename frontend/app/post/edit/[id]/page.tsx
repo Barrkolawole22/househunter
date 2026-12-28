@@ -51,10 +51,19 @@ function EditListingContent({ id }: { id: string }) {
   }, [id, photos]);
 
   const priceNum = Number(price);
-  const valid = Boolean(bedrooms) && priceNum > 0;
+  // Rejected listings are still being fixed for review, so they don't use up edits.
+  const limited = listing !== null && listing.status !== "rejected";
+  const left = listing?.editsLeft ?? 3;
+  const locked = limited && left === 0;
+  const valid = Boolean(bedrooms) && priceNum > 0 && !locked;
 
   const handleSave = async () => {
     if (!valid || !bedrooms) return;
+    const warning =
+      left === 1
+        ? "This is your LAST edit. After saving, you won't be able to change these details. Save?"
+        : `Saving uses 1 of your ${left} remaining edits. Save?`;
+    if (limited && !window.confirm(warning)) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -259,6 +268,14 @@ function EditListingContent({ id }: { id: string }) {
           >
             Still available: keep it listed
           </button>
+        </div>
+      )}
+
+      {limited && (
+        <div className="mx-5 mb-3.5 rounded-2xl bg-amber-soft p-3.5 text-meta">
+          {locked
+            ? "You've used all 3 edits on this listing. Contact support for more changes."
+            : `${left} of 3 edits left. Each saved change to bedrooms, rent, agency fee or description uses one.`}
         </div>
       )}
 

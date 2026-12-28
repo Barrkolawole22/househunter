@@ -1,3 +1,4 @@
+import { editsLeft } from "./editLimit.js";
 import { IListing } from "../models/Listing.js";
 import { IUser, walletBreakdownDTO, totalWalletBalance } from "../models/User.js";
 import { IApplication } from "../models/Application.js";
@@ -133,6 +134,7 @@ export function toListingDTO(
     occupied: listing.occupied,
     availableFromLabel: listing.moveOutDate < new Date() ? "Expired" : listing.availableFromLabel,
     expired: listing.moveOutDate < new Date(),
+    editsLeft: isOwner ? editsLeft(listing.editCount) : undefined,
     distanceLabel: isRegistered ? "-" : "",
     applicantsCount: isRegistered ? opts.applicantsCount ?? 0 : 0,
     responseTimeLabel: isRegistered ? "~3 hrs" : "",

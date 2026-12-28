@@ -39,6 +39,7 @@ export interface IListing {
   location: string;
   areaTag: string;
   state?: string; // Nigeria state, used for search filtering
+  editCount?: number; // saved edits used, see utils/editLimit.ts
   addressFromPin?: boolean; // title, address and state were generated from the live pin
   bedrooms: BedroomType;
   price: number;
@@ -133,6 +134,7 @@ const listingSchema = new Schema<IListing>(
     areaTag: { type: String, required: true, index: true },
     state: { type: String, index: true },
     addressFromPin: { type: Boolean, default: false },
+    editCount: { type: Number, default: 0 },
     bedrooms: { type: String, enum: BEDROOM_TYPES, required: true, index: true },
     price: { type: Number, required: true },
     agencyFee: { type: Number },
