@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api-client";
 import { ListingDetailSkeleton } from "@/components/ui/Skeleton";
 import { LockIcon } from "@/components/icons/Icons";
 import type { Listing } from "@/lib/types";
+import { BankAccountCard } from "@/components/app/BankAccountCard";
 import { usePublicConfig } from "@/lib/api/config";
 
 
@@ -101,6 +102,11 @@ function UnlockViewingContent({ params }: { params: Promise<{ id: string }> }) {
           />
           I have read and agree to the viewing deposit terms above.
         </label>
+      </div>
+
+      {/* Money can't be added until there's an account to refund it to. */}
+      <div className="mx-5">
+        <BankAccountCard />
       </div>
 
       {error && (

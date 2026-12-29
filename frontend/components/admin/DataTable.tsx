@@ -19,7 +19,7 @@ ${t} td::before{display:block;font-size:11px;text-transform:uppercase;letter-spa
 ${t} td div.flex{flex-wrap:wrap}
 ${t} td a,${t} td button{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
 ${t} tr{display:grid;grid-template-columns:1fr 1fr}
-${t} td:first-child,${t} td:last-child,${t} td[colspan]{grid-column:1/-1}
+${t} td:first-child,${t} td:last-child,${t} td[colspan],${t} td[data-wide]{grid-column:1/-1}
 ${labels}}`;
 }
 

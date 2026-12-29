@@ -179,6 +179,7 @@ export function toUserDTO(user: IUser) {
     phone: user.phone,
     role: user.role,
     phoneVerified: user.phoneVerified,
+    bankAccount: user.bankAccount ?? undefined,
     emailVerified: user.emailVerified,
     ninVerified: user.ninVerified,
     avatarColor: user.avatarColor,

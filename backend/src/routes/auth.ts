@@ -1,3 +1,4 @@
+import { closeAccount } from "../services/accountClosure.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
@@ -597,29 +598,7 @@ export default async function authRoutes(app: FastifyInstance) {
   // cascading deletes that destroy other people's legitimate records too. Blocked
   // while funds are actively held/committed, since that money needs to resolve first.
   app.delete("/api/auth/account", { preHandler: app.authenticate }, async (req, reply) => {
-    const user = (req as any).currentUser;
-    if (user.wallet.held > 0) {
-      throw badRequest("You have funds committed to an active application — resolve it before deleting your account");
-    }
-    const { ListingModel } = await import("../models/Listing.js");
-    const activeListing = await ListingModel.exists({
-      occupantId: user._id,
-      status: { $in: ["pending_review", "live", "flagged"] },
-    });
-    if (activeListing) {
-      throw badRequest("You have an active listing — take it down before deleting your account");
-    }
-
-    await UserModel.findByIdAndUpdate(user._id, {
-      $set: {
-        name: "Deleted user",
-        email: `deleted-${user._id}@househunter.invalid`,
-        phone: "",
-        passwordHash: await bcrypt.hash(crypto.randomUUID(), 10),
-        deletedAt: new Date(),
-        avatarColor: undefined,
-      },
-    });
-    reply.send({ success: true });
+    const { refundAmount } = await closeAccount((req as any).currentUser);
+    reply.send({ success: true, refundAmount });
   });
 }

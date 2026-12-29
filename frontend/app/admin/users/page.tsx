@@ -29,6 +29,34 @@ import { Pager, inputClass } from "@/components/admin/Pager";
 type RoleFilter = "" | "renter" | "staff" | "admin" | "cs";
 type FlagFilter = "" | "suspended" | "flagged" | "locked_credit" | "nin_pending";
 
+const AVATAR_TONES = ["bg-blue", "bg-green", "bg-navy", "bg-[#B4531F]", "bg-[#7A3E9D]", "bg-[#0F766E]"];
+const avatarTone = (id: string) => AVATAR_TONES[parseInt(id.slice(-4), 36) % AVATAR_TONES.length] ?? "bg-navy";
+const ROLE_TONE: Record<string, string> = {
+  admin: "bg-navy text-white",
+  cs: "bg-blue text-white",
+  renter: "bg-primary-soft text-primary-ink",
+};
+
+/** Money that goes back to the user if their account is closed. */
+const owedTo = (u: AdminUserWith2fa) =>
+  (u.walletBreakdown?.withdrawable_unapplied ?? 0) + (u.walletBreakdown?.withdrawable_refunded ?? 0) + (u.heldBalance ?? 0);
+
+function Money({ u }: { u: AdminUserWith2fa }) {
+  const owed = owedTo(u);
+  const credit = u.walletBreakdown?.locked_to_reuse ?? 0;
+  if (!owed && !credit) return <span className="text-grey">{formatNaira(0)}</span>;
+  return (
+    <div className="rounded-[12px] border border-green bg-green-soft px-3 py-2 text-green">
+      <div className="text-title font-bold tabular-nums">{formatNaira(owed)}</div>
+      <div className="text-caption">
+        {u.heldBalance ? `${formatNaira(u.heldBalance)} held on applications. ` : ""}
+        {credit ? `Plus ${formatNaira(credit)} reusable credit. ` : ""}
+        {u.bankAccount ? `${u.bankAccount.bankName} ******${u.bankAccount.accountNumber.slice(-4)}` : "No bank account linked"}
+      </div>
+    </div>
+  );
+}
+
 /** Batch 16: role, NIN decision, refund and 2FA reset for one person. */
 function UserActions({ u, onDone }: { u: AdminUserWith2fa; onDone: () => void }) {
   const { user: me } = useAuth();
@@ -211,6 +239,7 @@ function UserActions({ u, onDone }: { u: AdminUserWith2fa; onDone: () => void })
 }
 
 export default function AdminUsersPage() {
+  const { user: me } = useAuth();
   const now = useNow();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
@@ -253,8 +282,12 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete ${name}'s account? This anonymizes it and can't be undone.`)) return;
+  const handleDelete = async (u: AdminUserWith2fa) => {
+    const { id } = u;
+    const owed = owedTo(u);
+    const refund = owed ? ` ${formatNaira(owed)} will be queued for refund for your approval.` : "";
+    const credit = u.walletBreakdown?.locked_to_reuse ? ` ${formatNaira(u.walletBreakdown.locked_to_reuse)} reusable credit is lost.` : "";
+    if (!window.confirm(`Delete ${u.name}'s account?${refund}${credit} This can't be undone.`)) return;
     setDeleteError(null);
     setBusyId(id);
     try {
@@ -304,7 +337,7 @@ export default function AdminUsersPage() {
         <div className="mb-3 rounded-lg bg-red-soft px-3 py-2 text-meta text-red">{deleteError}</div>
       )}
 
-      <DataTable columns={["Name", "Role", "NIN", "Wallet", "Flags", "Action"]}>
+      <DataTable columns={["Name", "Role", "NIN", "Money", "Flags", "Action"]}>
         {isLoading || !users ? (
           <>
             <TableRowSkeleton />
@@ -319,9 +352,21 @@ export default function AdminUsersPage() {
           users.map((u) => (
             <Fragment key={u.id}>
               <tr>
-                <td className="border-b border-line-admin px-2.5 py-2.5 font-semibold">{u.name}</td>
+                <td className="border-b border-line-admin px-2.5 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden className={`flex h-11 w-11 flex-none items-center justify-center rounded-full text-title font-bold text-white ${avatarTone(u.id)}`}>
+                      {u.name.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-body font-semibold">{u.name}</div>
+                      <div className="text-caption text-grey">{u.email}</div>
+                    </div>
+                  </div>
+                </td>
                 <td className="border-b border-line-admin px-2.5 py-2.5 capitalize">
-                  {u.role === "cs" ? "CS" : u.role}
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-caption font-semibold ${ROLE_TONE[u.role] ?? "bg-paper text-ink"}`}>
+                    {u.role === "cs" ? "CS" : u.role}
+                  </span>
                   {(u.role === "admin" || u.role === "cs") && (
                     <span className={`ml-1.5 text-caption font-semibold normal-case ${u.twoFactorEnabled ? "text-green" : "text-accent-ink"}`}>
                       {u.twoFactorEnabled ? "· 2-step on" : "· 2-step off"}
@@ -331,8 +376,8 @@ export default function AdminUsersPage() {
                 <td className="border-b border-line-admin px-2.5 py-2.5">
                   <StatusPill status={u.ninVerified ? "verified" : "pending"} label={u.ninVerified ? "Verified" : "Pending"} />
                 </td>
-                <td className="border-b border-line-admin px-2.5 py-2.5 font-data">
-                  {formatNaira(u.walletBalance)}
+                <td data-wide className="border-b border-line-admin px-2.5 py-2.5 font-data">
+                  <Money u={u} />
                 </td>
                 <td className="border-b border-line-admin px-2.5 py-2.5">
                   {u.flags?.length ? (
@@ -340,7 +385,7 @@ export default function AdminUsersPage() {
                   ) : u.suspended ? (
                     <StatusPill status="flagged" label="Suspended" />
                   ) : (
-                    <span className="text-grey">—</span>
+                    <span className="text-grey">None</span>
                   )}
                 </td>
                 <td className="border-b border-line-admin px-2.5 py-2.5">
@@ -357,9 +402,11 @@ export default function AdminUsersPage() {
                         Suspend
                       </Btn>
                     )}
-                    <Btn variant="reject" disabled={busyId === u.id} onClick={() => handleDelete(u.id, u.name)}>
+                    {u.id !== me?.id && (
+                    <Btn variant="reject" disabled={busyId === u.id} onClick={() => handleDelete(u)}>
                       Delete
                     </Btn>
+                    )}
                   </div>
                 </td>
               </tr>

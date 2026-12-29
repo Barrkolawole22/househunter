@@ -40,6 +40,7 @@ export interface IWithdrawalRequest {
   amount: number;
   bankAccount: { bankCode: string; accountNumber: string; accountName: string };
   status: WithdrawalStatus;
+  reason: "withdrawal" | "account_closure";
   paystackTransferRef?: string;
   // A-fix: audit trail — who approved/rejected this and when, distinct from paid-out
   // confirmation (paystackTransferRef only gets set once the transfer actually executes).
@@ -61,6 +62,7 @@ const withdrawalRequestSchema = new Schema<IWithdrawalRequest>(
       accountName: { type: String, required: true },
     },
     status: { type: String, enum: ["pending", "approved", "rejected", "paid"], default: "pending", index: true },
+    reason: { type: String, enum: ["withdrawal", "account_closure"], default: "withdrawal" },
     paystackTransferRef: String,
     reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
     reviewedByName: String,

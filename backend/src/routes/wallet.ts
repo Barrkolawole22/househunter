@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { WithdrawalRequestModel } from "../models/Misc.js";
-import { walletBreakdownDTO, totalWalletBalance } from "../models/User.js";
-import { initializeTransaction } from "../services/paystack.js";
+import { UserModel, walletBreakdownDTO, totalWalletBalance } from "../models/User.js";
+import { initializeTransaction, listBanks, resolveAccountName } from "../services/paystack.js";
 import { env } from "../config/env.js";
-import { badRequest } from "../utils/errors.js";
+import { badRequest, HttpError } from "../utils/errors.js";
 import { resolveClientOrigin } from "../utils/requestOrigin.js";
+
+let banks: { at: number; list: { name: string; code: string }[] } | undefined;
 
 export default async function walletRoutes(app: FastifyInstance) {
   // POST /api/wallet/fund { amount } — starts a Paystack top-up; wallet is credited by
@@ -15,6 +17,8 @@ export default async function walletRoutes(app: FastifyInstance) {
       .object({ amount: z.number().positive(), redirectPath: z.string().optional() })
       .parse(req.body);
     const user = (req as any).currentUser;
+    // Refunds need somewhere to go, so the account is linked before money comes in.
+    if (!user.bankAccount) throw new HttpError(403, "Link your bank account before adding money.");
     const callbackUrl = new URL(`${resolveClientOrigin(req)}/wallet/callback`);
     if (body.redirectPath) callbackUrl.searchParams.set("next", body.redirectPath);
     const init = await initializeTransaction({
@@ -26,18 +30,33 @@ export default async function walletRoutes(app: FastifyInstance) {
     reply.send({ success: true, authorizationUrl: init.data.authorization_url, reference: init.data.reference });
   });
 
-  // POST /api/wallet/withdraw { amount, bankCode, accountNumber, accountName }
-  app.post("/api/wallet/withdraw", { preHandler: app.authenticate }, async (req, reply) => {
+  app.get("/api/wallet/banks", { preHandler: app.authenticate }, async () => {
+    if (!banks || Date.now() - banks.at > 86_400_000) banks = { at: Date.now(), list: await listBanks() };
+    return banks.list;
+  });
+
+  // PUT /api/wallet/bank-account { bankCode, accountNumber }. The name is looked up.
+  app.put("/api/wallet/bank-account", { preHandler: app.authenticate }, async (req, reply) => {
     const body = z
-      .object({
-        amount: z.number().positive(),
-        bankCode: z.string().min(1),
-        accountNumber: z.string().min(1),
-        accountName: z.string().min(1),
-      })
+      .object({ bankCode: z.string().min(1).max(20), accountNumber: z.string().regex(/^\d{10}$/, "Enter the 10-digit account number") })
       .parse(req.body);
     const user = (req as any).currentUser;
+    if (!banks) banks = { at: Date.now(), list: await listBanks() };
+    const bank = banks.list.find((b) => b.code === body.bankCode);
+    if (!bank) throw badRequest("Choose a bank from the list");
+    const accountName = await resolveAccountName(body.accountNumber, body.bankCode);
+    if (!accountName) throw badRequest("No account found with that number at this bank");
+    const bankAccount = { bankCode: bank.code, bankName: bank.name, accountNumber: body.accountNumber, accountName };
+    await UserModel.updateOne({ _id: user._id }, { $set: { bankAccount } });
+    reply.send({ success: true, bankAccount });
+  });
 
+  // POST /api/wallet/withdraw { amount }. Paid to the linked bank account.
+  app.post("/api/wallet/withdraw", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = z.object({ amount: z.number().positive() }).parse(req.body);
+    const user = (req as any).currentUser;
+
+    if (!user.bankAccount) throw badRequest("Link your bank account first");
     if (body.amount < env.withdrawalMinAmount) {
       throw badRequest(`Minimum withdrawal amount is ₦${env.withdrawalMinAmount.toLocaleString()}`);
     }
@@ -54,9 +73,9 @@ export default async function walletRoutes(app: FastifyInstance) {
       userName: user.name,
       amount: body.amount,
       bankAccount: {
-        bankCode: body.bankCode,
-        accountNumber: body.accountNumber,
-        accountName: body.accountName,
+        bankCode: user.bankAccount.bankCode,
+        accountNumber: user.bankAccount.accountNumber,
+        accountName: user.bankAccount.accountName,
       },
     });
     reply.send({ success: true, requestId: request._id.toString(), status: "pending" });

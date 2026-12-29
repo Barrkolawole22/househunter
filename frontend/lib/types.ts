@@ -35,6 +35,7 @@ export interface User {
   email: string;
   phone: string;
   role: UserRole;
+  bankAccount?: BankAccount;
   phoneVerified: boolean;
   emailVerified: boolean;
   ninVerified: boolean;
@@ -342,6 +343,7 @@ export type WithdrawalStatus = "pending" | "approved" | "rejected" | "paid";
 
 export interface WithdrawalRequest {
   id: string;
+  reason?: "withdrawal" | "account_closure";
   userName: string;
   amount: number;
   bankAccount: { bankCode: string; accountNumber: string; accountName: string };
@@ -365,4 +367,11 @@ export interface OccupantPayout {
   // Sent by GET /api/admin/payments/occupant-payouts; used for the override button.
   appealStatus?: "none" | "pending" | "resolved";
   appealNote?: string;
+}
+
+export interface BankAccount {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
 }

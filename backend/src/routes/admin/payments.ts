@@ -166,6 +166,7 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
     return requests.map((r) => ({
       id: r._id.toString(),
       userName: r.userName,
+      reason: r.reason,
       amount: r.amount,
       bankAccount: r.bankAccount,
       status: r.status,
@@ -219,7 +220,8 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
     } catch (err) {
       // Payout failed after debit — refund and mark rejected so it doesn't vanish silently.
       await refundFailedWithdrawal(request.userId, request.amount);
-      request.status = "rejected";
+      // A closed account can't ask again, so its refund stays in the queue to retry.
+      request.status = request.reason === "account_closure" ? "pending" : "rejected";
       await request.save();
       throw err;
     }
@@ -232,6 +234,9 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const { reason } = z.object({ reason: z.string().min(1) }).parse(req.body ?? {});
     const admin = (req as any).currentUser;
+    if (await WithdrawalRequestModel.exists({ _id: id, reason: "account_closure" })) {
+      throw badRequest("This is money owed on a closed account, so it can't be rejected.");
+    }
     const request = await WithdrawalRequestModel.findOneAndUpdate(
       { _id: id, status: "pending" },
       {

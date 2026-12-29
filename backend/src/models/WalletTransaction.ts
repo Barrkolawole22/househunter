@@ -13,7 +13,8 @@ export type TransactionType =
   | "deposit_released" // held deposit returned to usable (reusable) credit
   | "deposit_applied" // held deposit consumed toward the service fee on acceptance
   | "admin_refund" // staff refund: reusable credit made withdrawable, or a goodwill credit (batch 16)
-  | "referral_credit"; // reusable viewing credit for referring someone who leased (services/referralService.ts)
+  | "referral_credit"
+  | "credit_forfeited"; // reusable credit given up when an account is closed // reusable viewing credit for referring someone who leased (services/referralService.ts)
 
 export type TransactionState = "locked" | "completed" | "held" | "withdrawable";
 
@@ -51,6 +52,7 @@ const walletTransactionSchema = new Schema<IWalletTransaction>(
         "deposit_applied",
         "referral_credit",
         "admin_refund",
+        "credit_forfeited",
       ],
       required: true,
     },

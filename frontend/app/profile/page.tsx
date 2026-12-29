@@ -7,6 +7,7 @@ import { AppScreen } from "@/components/app/AppScreen";
 import { TopBar } from "@/components/app/TopBar";
 import { BottomNav } from "@/components/app/BottomNav";
 import { useAuth } from "@/lib/auth-context";
+import { BankAccountCard } from "@/components/app/BankAccountCard";
 import { VerifyPhoneCard } from "@/components/app/VerifyPhoneCard";
 import { fundWallet, withdrawFromWallet } from "@/lib/api/wallet";
 import { getMyPayouts, appealPayout, type OccupantPayoutSummary } from "@/lib/api/applications";
@@ -28,9 +29,6 @@ function ProfilePage() {
   const { data: myListings } = useCachedData<Listing[]>("my-listings", getMyListings, { validate: isList, onError: "return" });
   const [mode, setMode] = useState<null | "fund" | "withdraw">(null);
   const [amount, setAmount] = useState("");
-  const [bankCode, setBankCode] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [accountName, setAccountName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [withdrawSent, setWithdrawSent] = useState(false);
@@ -104,7 +102,11 @@ function ProfilePage() {
 
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm(
-      "This permanently anonymizes your account and can't be undone. Continue?"
+      `Delete your account for good? ${
+        (user?.walletBalance ?? 0) > 0 || (user?.walletBreakdown?.held_for_inspections ?? 0) > 0
+          ? "Your withdrawable money and deposits go to your linked bank account. Reusable credit is lost. "
+          : ""
+      }This can't be undone.`
     );
     if (!confirmed) return;
     try {
@@ -120,9 +122,6 @@ function ProfilePage() {
 
   const resetForm = () => {
     setAmount("");
-    setBankCode("");
-    setAccountNumber("");
-    setAccountName("");
     setError(null);
   };
 
@@ -144,9 +143,6 @@ function ProfilePage() {
     try {
       await withdrawFromWallet({
         amount: Number(amount),
-        bankCode,
-        accountNumber,
-        accountName,
       });
       setWithdrawSent(true);
       await refreshSession();
@@ -351,6 +347,8 @@ function ProfilePage() {
           </div>
         </section>
 
+        <BankAccountCard />
+
         {mode && (
           <section className="mb-4 rounded-[var(--radius-card)] border border-line bg-card p-4">
             <div className="mb-3 flex items-center justify-between">
@@ -380,36 +378,11 @@ function ProfilePage() {
               className={`${fieldClass} mb-3`}
             />
 
-            {mode === "withdraw" && !withdrawSent && (
-              <>
-                <label htmlFor="bankCode" className="mb-1.5 block text-meta font-medium">
-                  Bank code
-                </label>
-                <input id="bankCode" name="bankCode" value={bankCode} onChange={(e) => setBankCode(e.target.value)} placeholder="058" className={`${fieldClass} mb-3`} />
-                <label htmlFor="accountNumber" className="mb-1.5 block text-meta font-medium">
-                  Account number
-                </label>
-                <input
-                  id="accountNumber"
-                  name="accountNumber"
-                  inputMode="numeric"
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  placeholder="0123456789"
-                  className={`${fieldClass} mb-3`}
-                />
-                <label htmlFor="accountName" className="mb-1.5 block text-meta font-medium">
-                  Account name
-                </label>
-                <input
-                  id="accountName"
-                  name="accountName"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                  placeholder="Name on the account"
-                  className={`${fieldClass} mb-4`}
-                />
-              </>
+            {!user?.bankAccount && <p className="mb-3 text-meta text-muted">Link your bank account below first.</p>}
+            {mode === "withdraw" && user?.bankAccount && (
+              <p className="mb-3 text-meta text-muted">
+                Paid to {user.bankAccount.accountName}, {user.bankAccount.bankName}.
+              </p>
             )}
 
             {error && <p role="alert" className="mb-3 text-meta text-red">{error}</p>}
@@ -421,7 +394,7 @@ function ProfilePage() {
             ) : (
               <button
                 onClick={mode === "fund" ? handleFund : handleWithdraw}
-                disabled={submitting || !amount || (mode === "withdraw" && (!bankCode || !accountNumber || !accountName))}
+                disabled={submitting || !amount || !user?.bankAccount}
                 className="pressable h-[52px] w-full rounded-[var(--radius-control)] bg-primary text-body font-semibold text-on-primary disabled:opacity-40"
               >
                 {submitting ? "Processing…" : mode === "fund" ? "Continue to payment" : "Submit withdrawal"}

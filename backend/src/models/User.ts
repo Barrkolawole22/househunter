@@ -38,6 +38,8 @@ export interface IUser {
   // Primary account-verification gate at registration (replaces NIN in that role —
   // NIN is now an optional post-publish "Verified" badge, see models/Listing.ts).
   phoneVerified: boolean;
+  /** Where refunds and withdrawals go. accountName comes from the bank, never the user. */
+  bankAccount?: { bankCode: string; bankName: string; accountNumber: string; accountName: string };
   phoneOtp?: IOtpChallenge | null;
   // Non-blocking — confirms the email address is real, doesn't gate login.
   emailVerified: boolean;
@@ -143,6 +145,10 @@ const userSchema = new Schema<IUser>(
     ageConfirmedAt: { type: Date },
     role: { type: String, enum: ["renter", "occupant", "admin", "cs"], required: true },
     phoneVerified: { type: Boolean, default: false },
+    bankAccount: {
+      type: new Schema({ bankCode: String, bankName: String, accountNumber: String, accountName: String }, { _id: false }),
+      default: undefined,
+    },
     phoneOtp: otpChallengeSchemaDef,
     emailVerified: { type: Boolean, default: false },
     emailOtp: otpChallengeSchemaDef,

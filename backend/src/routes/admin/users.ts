@@ -1,6 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import bcrypt from "bcryptjs";
-import crypto from "node:crypto";
 import { z } from "zod";
 import { UserModel } from "../../models/User.js";
 import { ListingModel } from "../../models/Listing.js";
@@ -10,6 +8,7 @@ import { badRequest, notFound } from "../../utils/errors.js";
 import { env } from "../../config/env.js";
 import { notify } from "../../services/notificationService.js";
 import { sendEmail, phoneReverifyEmail } from "../../services/email.js";
+import { closeAccount } from "../../services/accountClosure.js";
 import { adminRefund } from "../../services/adminActions.js";
 import { literalContains } from "../../utils/sanitize.js";
 
@@ -54,7 +53,7 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
       UserModel.countDocuments(filter),
     ]);
     return {
-      items: rows.map((u) => ({ ...toAdminUserDTO(u), twoFactorEnabled: Boolean(u.totp?.enabled) })),
+      items: rows.map((u) => ({ ...toAdminUserDTO(u), heldBalance: u.wallet.held ?? 0, twoFactorEnabled: Boolean(u.totp?.enabled) })),
       total,
       page: q.page,
       limit: q.limit,
@@ -233,30 +232,10 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
   // those first rather than silently orphaning money or an in-flight listing.
   app.post("/api/admin/users/:id/delete", guard, async (req, reply) => {
     const { id } = req.params as { id: string };
+    if (id === (req as any).currentUser._id.toString()) throw badRequest("You can't delete your own account here.");
     const user = await UserModel.findById(id);
-    if (!user) throw notFound("User not found");
-
-    if (user.wallet.held > 0) {
-      throw badRequest("This user has funds committed to an active application — resolve it first");
-    }
-    const activeListing = await ListingModel.exists({
-      occupantId: user._id,
-      status: { $in: ["pending_review", "live", "flagged"] },
-    });
-    if (activeListing) {
-      throw badRequest("This user has an active listing — take it down first");
-    }
-
-    await UserModel.findByIdAndUpdate(id, {
-      $set: {
-        name: "Deleted user",
-        email: `deleted-${user._id}@househunter.invalid`,
-        phone: "",
-        passwordHash: await bcrypt.hash(crypto.randomUUID(), 10),
-        deletedAt: new Date(),
-        avatarColor: undefined,
-      },
-    });
-    reply.send({ success: true });
+    if (!user || user.deletedAt) throw notFound("User not found");
+    const { refundAmount } = await closeAccount(user);
+    reply.send({ success: true, refundAmount });
   });
 }

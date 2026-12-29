@@ -285,7 +285,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
   return sp.toString();
 };
 
-export type AdminUserWith2fa = AdminUser & { twoFactorEnabled?: boolean };
+export type AdminUserWith2fa = AdminUser & { twoFactorEnabled?: boolean; heldBalance?: number };
 
 /** GET /api/admin/users?paged=1 — searchable, filterable, one page at a time. */
 export async function getUsersPage(params: {

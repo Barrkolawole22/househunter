@@ -275,7 +275,12 @@ export default function AdminPaymentsPage() {
           ) : (
             withdrawals.map((w) => (
               <tr key={w.id}>
-                <td className="border-b border-line-admin px-2.5 py-2.5 font-semibold">{w.userName}</td>
+                <td className="border-b border-line-admin px-2.5 py-2.5 font-semibold">
+                  {w.userName}
+                  {w.reason === "account_closure" && (
+                    <span className="ml-2 rounded-full bg-red-soft px-2 py-0.5 text-caption text-red">Account closed</span>
+                  )}
+                </td>
                 <td className="border-b border-line-admin px-2.5 py-2.5 font-data">
                   {formatNaira(w.amount)}
                 </td>
@@ -294,6 +299,7 @@ export default function AdminPaymentsPage() {
                     >
                       Approve
                     </Btn>
+                    {w.reason !== "account_closure" && (
                     <Btn
                       variant="reject"
                       disabled={busyId === w.id}
@@ -301,6 +307,7 @@ export default function AdminPaymentsPage() {
                     >
                       Reject
                     </Btn>
+                    )}
                   </div>
                 </td>
               </tr>

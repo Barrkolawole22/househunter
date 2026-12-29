@@ -175,6 +175,30 @@ export function phoneReverifyEmail(params: { name: string; profileUrl: string })
   };
 }
 
+export function accountClosedEmail(params: { name: string; amount: number }) {
+  return {
+    subject: "Your account has been closed",
+    html: `
+      <p>Hi ${esc(String(params.name))},</p>
+      <p>Your GoodNeighbour account is closed.${
+        params.amount > 0
+          ? ` <strong>₦${params.amount.toLocaleString()}</strong> will be sent to your linked bank account after a quick check.`
+          : ""
+      }</p>
+    `,
+  };
+}
+
+export function closureRefundAlertEmail(params: { name: string; amount: number; url: string }) {
+  return {
+    subject: `Refund to approve: ₦${params.amount.toLocaleString()}`,
+    html: `
+      <p>${esc(String(params.name))} closed their account. ₦${params.amount.toLocaleString()} is waiting for approval.</p>
+      <p><a href="${esc(params.url)}">Open payments</a></p>
+    `,
+  };
+}
+
 export function listingApprovedEmail(params: { occupantName: string; listingTitle: string; listingUrl: string }) {
   return {
     subject: `Live now: ${params.listingTitle}`,

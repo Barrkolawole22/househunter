@@ -100,3 +100,22 @@ export function verifyWebhookSignature(rawBody: string, signatureHeader: string 
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
+
+export async function listBanks() {
+  const res = await fetch(`${BASE}/bank?currency=NGN&perPage=100&country=nigeria`, { headers: headers() });
+  if (!res.ok) throw new Error(`Paystack bank list failed: ${res.status}`);
+  const body = (await res.json()) as { data: { name: string; code: string }[] };
+  return body.data.map((b) => ({ name: b.name, code: b.code }));
+}
+
+/** Who owns this account number, according to the bank. Null if it doesn't exist. */
+export async function resolveAccountName(accountNumber: string, bankCode: string): Promise<string | null> {
+  const res = await fetch(
+    `${BASE}/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+    { headers: headers() }
+  );
+  if (res.status === 400 || res.status === 422) return null;
+  if (!res.ok) throw new Error(`Paystack account check failed: ${res.status}`);
+  const body = (await res.json()) as { data?: { account_name?: string } };
+  return body.data?.account_name ?? null;
+}

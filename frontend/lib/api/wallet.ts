@@ -15,14 +15,17 @@ export async function fundWallet(
   return apiFetch("/api/wallet/fund", { method: "POST", body: { amount, redirectPath } });
 }
 
-/** POST /api/wallet/withdraw { amount, bankCode, accountNumber, accountName } */
-export async function withdrawFromWallet(payload: {
-  amount: number;
-  bankCode: string;
-  accountNumber: string;
-  accountName: string;
-}): Promise<{ success: boolean; requestId: string; status: string }> {
+/** POST /api/wallet/withdraw { amount }. Paid to the linked bank account. */
+export async function withdrawFromWallet(payload: { amount: number }): Promise<{ success: boolean; requestId: string; status: string }> {
   return apiFetch("/api/wallet/withdraw", { method: "POST", body: payload });
+}
+
+export async function getBanks(): Promise<{ name: string; code: string }[]> {
+  return apiFetch("/api/wallet/banks");
+}
+
+export async function linkBankAccount(payload: { bankCode: string; accountNumber: string }) {
+  return apiFetch<{ success: boolean }>("/api/wallet/bank-account", { method: "PUT", body: payload });
 }
 
 /**
