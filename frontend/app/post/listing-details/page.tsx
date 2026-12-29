@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneGate } from "@/components/app/PhoneGate";
 import { useEffect, useState } from "react";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { useRouter } from "next/navigation";
@@ -115,6 +116,7 @@ function ListingDetailsPage() {
         </div>
       }
     >
+      <PhoneGate returnTo={"/post/listing-details"} />
       <div className="px-5 pt-5">
         <StepProgress step={4} total={5} />
         <div className="mb-2 font-display text-heading font-semibold tracking-tight">Describe the listing</div>

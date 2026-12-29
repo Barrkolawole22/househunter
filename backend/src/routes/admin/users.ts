@@ -150,8 +150,8 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
   });
 
   // POST /api/admin/users/:id/reverify-phone — asks a customer to confirm their number
-  // again (number looks dead, changed hands, etc). Their listings stay live; they
-  // can't submit a new one, and pending ones can't be approved, until they verify.
+  // (or for the first time). Listings stay live; they can't fund, apply or post,
+  // and pending listings can't be approved, until they verify.
   // The next sign-in also asks for the code. Staff are excluded so a failing SMS
   // provider can never lock the team out.
   app.post("/api/admin/users/:id/reverify-phone", guard, async (req, reply) => {
@@ -159,7 +159,6 @@ export default async function adminUsersRoutes(app: FastifyInstance) {
     const user = await UserModel.findById(id);
     if (!user || user.deletedAt) throw notFound("User not found");
     if (user.role === "admin" || user.role === "cs") throw badRequest("Staff accounts can't be asked to re-verify.");
-    if (!user.phoneVerified) throw badRequest("Their phone is already unverified.");
     await UserModel.updateOne({ _id: user._id }, { $set: { phoneVerified: false, phoneOtp: null } });
 
     await notify({

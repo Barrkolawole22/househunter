@@ -32,7 +32,7 @@ export default function TermsPage() {
           items={[
             "You must be at least 18 years old.",
             "The information you give us must be accurate and kept up to date.",
-            "Each phone number and email address can be linked to one account only. We verify your phone number with a one-time code.",
+            "Each phone number and email address can be linked to one account only. We verify your phone number with a one-time code. You can browse without it, but you must verify it before adding money, applying or posting.",
             "You can sign up with email and password or with your Google account.",
             "You are responsible for keeping your login secure and for activity on your account. Tell us straight away if you think someone else has access.",
             "One account can do everything: browse, apply, book inspections and post a listing.",

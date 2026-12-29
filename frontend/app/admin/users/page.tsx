@@ -110,18 +110,18 @@ function UserActions({ u, onDone }: { u: AdminUserWith2fa; onDone: () => void })
         {tab("role", "Change role", isMe)}
         {tab("nin", "NIN decision")}
         {tab("refund", "Refund")}
-        {u.phoneVerified && u.role !== "admin" && u.role !== "cs" && (
+        {u.role !== "admin" && u.role !== "cs" && (
           <Btn
             disabled={busy}
             onClick={() => {
-              if (!window.confirm(`Ask ${u.name} to verify their phone again? Their listings stay live.`)) return;
+              if (!window.confirm(`Ask ${u.name} to verify their phone? Their listings stay live.`)) return;
               run(async () => {
                 await requirePhoneReverify(u.id);
                 return "Done. They've been notified and must verify again.";
               });
             }}
           >
-            Re-verify phone
+            {u.phoneVerified ? "Re-verify phone" : "Remind to verify phone"}
           </Btn>
         )}
         {u.twoFactorEnabled && !isMe && (

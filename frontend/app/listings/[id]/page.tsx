@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneGate } from "@/components/app/PhoneGate";
 import { use, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -253,6 +254,7 @@ export default function ListingDetailPage({ params }: { params: Promise<{ id: st
 
   const bookingPanel = (
     <div className="flex flex-col gap-3">
+      <PhoneGate returnTo={`/listings/${id}`} />
       {applyError && (
         <p role="alert" className="rounded-[var(--radius-control)] bg-red-soft px-3.5 py-2.5 text-meta text-red">
           {applyError}

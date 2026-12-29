@@ -1,3 +1,4 @@
+import { requireVerifiedPhone } from "../utils/requirePhone.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { Types } from "mongoose";
@@ -284,6 +285,7 @@ export default async function listingsRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const { slotId } = z.object({ slotId: z.string().optional() }).parse(req.body ?? {});
     const user = (req as any).currentUser;
+    requireVerifiedPhone(user);
     // One account type for everyone: any customer account can post AND apply. Only
     // staff accounts are excluded, and nobody can apply to their own listing.
     if (user.role === "admin" || user.role === "cs") throw badRequest("Staff accounts can't apply to listings");
@@ -339,6 +341,7 @@ export default async function listingsRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const { applicationId } = z.object({ applicationId: z.string() }).parse(req.body);
     const user = (req as any).currentUser;
+    requireVerifiedPhone(user);
     if (user.role === "admin" || user.role === "cs") throw badRequest("Staff accounts can't pay a balance");
     await payApplicationBalance(id, applicationId, user._id.toString()).catch((err) => {
       if (err instanceof InsufficientFundsError) {
@@ -376,6 +379,7 @@ export default async function listingsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { id, slotId } = req.params as { id: string; slotId: string };
       const user = (req as any).currentUser;
+      requireVerifiedPhone(user);
       if (user.role === "admin" || user.role === "cs") throw badRequest("Staff accounts can't book an inspection slot");
       const slot = await bookInspectionSlot(id, slotId, user._id.toString());
       reply.send({ success: true, slot: { id: slot._id.toString(), label: slot.label, taken: true } });

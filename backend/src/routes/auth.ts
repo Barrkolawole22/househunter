@@ -111,9 +111,8 @@ export default async function authRoutes(app: FastifyInstance) {
   }
 
   // POST /api/auth/skip-phone { phoneTicket } — "Skip for now" on the add-phone
-  // screen: sign in without a verified phone. Browsing, saving and applying work as
-  // usual; posting a listing asks for a verified phone before it can be submitted
-  // (requireVerifiedPhone in routes/post.ts). The next sign-in asks again.
+  // screen: sign in without a verified phone. Browsing and saving work; money,
+  // applying and posting need a verified phone (utils/requirePhone.ts). The next sign-in asks again.
   app.post("/api/auth/skip-phone", strictAuthLimit, async (req, reply) => {
     const { phoneTicket } = z.object({ phoneTicket: z.string().min(10) }).parse(req.body);
     const user = await userFromPhoneTicket(phoneTicket);

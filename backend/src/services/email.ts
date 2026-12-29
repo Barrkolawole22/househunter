@@ -169,7 +169,7 @@ export function phoneReverifyEmail(params: { name: string; profileUrl: string })
     html: `
       <p>Hi ${esc(String(params.name))},</p>
       <p>We need you to confirm your phone number again. Your current listings stay as they are,
-      but you can't submit a new one until you do.</p>
+      but you can't add money, apply or post until you do.</p>
       <p><a href="${esc(params.profileUrl)}">Verify my number</a></p>
     `,
   };

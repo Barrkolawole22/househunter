@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneGate } from "@/components/app/PhoneGate";
 import { use, useState } from "react";
 import Link from "next/link";
 import { AppScreen } from "@/components/app/AppScreen";
@@ -104,6 +105,7 @@ function UnlockViewingContent({ params }: { params: Promise<{ id: string }> }) {
         </label>
       </div>
 
+      <PhoneGate returnTo={`/listings/${id}/unlock`} />
       {/* Money can't be added until there's an account to refund it to. */}
       <div className="mx-5">
         <BankAccountCard />

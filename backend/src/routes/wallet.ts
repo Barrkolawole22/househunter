@@ -1,3 +1,4 @@
+import { requireVerifiedPhone } from "../utils/requirePhone.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { WithdrawalRequestModel } from "../models/Misc.js";
@@ -17,6 +18,7 @@ export default async function walletRoutes(app: FastifyInstance) {
       .object({ amount: z.number().positive(), redirectPath: z.string().optional() })
       .parse(req.body);
     const user = (req as any).currentUser;
+    requireVerifiedPhone(user);
     // Refunds need somewhere to go, so the account is linked before money comes in.
     if (!user.bankAccount) throw new HttpError(403, "Link your bank account before adding money.");
     const callbackUrl = new URL(`${resolveClientOrigin(req)}/wallet/callback`);
@@ -55,6 +57,7 @@ export default async function walletRoutes(app: FastifyInstance) {
   app.post("/api/wallet/withdraw", { preHandler: app.authenticate }, async (req, reply) => {
     const body = z.object({ amount: z.number().positive() }).parse(req.body);
     const user = (req as any).currentUser;
+    requireVerifiedPhone(user);
 
     if (!user.bankAccount) throw badRequest("Link your bank account first");
     if (body.amount < env.withdrawalMinAmount) {

@@ -1,3 +1,4 @@
+import { requireVerifiedPhone } from "../utils/requirePhone.js";
 import type { FastifyInstance } from "fastify";
 import { notifyAdminsOfSubmission } from "../services/submissionAlert.js";
 import { createHash } from "node:crypto";
@@ -524,6 +525,7 @@ export default async function postRoutes(app: FastifyInstance) {
   // the client, and never from the optional/informational `agencyFee`.
   app.post("/api/post/details", { preHandler: app.authenticate }, async (req, reply) => {
     const user = (req as any).currentUser;
+    requireVerifiedPhone(user);
     if (user.role === "admin") throw badRequest("Admin accounts can't post listings");
 
     // A-fix: rate limit listing creation per occupant — previously uncapped, so a
@@ -637,15 +639,6 @@ export default async function postRoutes(app: FastifyInstance) {
     await listing.save();
     reply.send({ success: true });
   });
-
-  // A listing can't go to review (or be paid for) until the poster's phone is
-  // verified: renters and staff need a number that works. Sign-in lets people skip
-  // adding one; this is where it's enforced. Checked before payment so nobody pays
-  // the commitment fee and then gets stuck.
-  const PHONE_REQUIRED_MESSAGE = "Verify your phone number before submitting a listing.";
-  function requireVerifiedPhone(user: { phoneVerified?: boolean }) {
-    if (!user.phoneVerified) throw new HttpError(403, PHONE_REQUIRED_MESSAGE);
-  }
 
   // POST /api/post/:listingId/commitment-fee — flat ₦1,000, non-refundable (doc §3).
   // Paid via Paystack; commitmentFeePaid flips true once the webhook confirms payment.
