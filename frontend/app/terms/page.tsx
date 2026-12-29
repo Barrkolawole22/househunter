@@ -92,6 +92,7 @@ export default function TermsPage() {
             "The GoodNeighbour service fee for each listing is shown on the listing before you apply. If you accept a place, your viewing deposit counts toward it, and any balance is paid separately.",
             "Card and bank payments are processed by our payment provider, Paystack. We do not store your card details.",
             "Your wallet balance is a record of money you have paid to GoodNeighbour to use on the platform. It is not a bank account and does not earn interest.",
+            "You must link a Nigerian bank account in your own name before adding money to your wallet. Withdrawals and refunds are paid to it.",
             `You can request a withdrawal of your withdrawable balance in the app. ${LEGAL_FIGURES.withdrawalSummary} We may delay or decline a withdrawal where needed to prevent fraud, complete verification, or comply with the law.`,
           ]}
         />
@@ -163,15 +164,23 @@ export default function TermsPage() {
           items={[
             "Depending on how serious the breach is and whether it has happened before, we may warn you, ask for changes to or remove a listing, hold a payment while we look into it, suspend the account, or close it. Fraud, impersonation, threats, violence and discrimination can lead straight to suspension or closure.",
             "We tell you which rule we believe was broken, unless that would put someone at risk, help a fraud, or break the law.",
-            "If your account is closed, money that is yours (your withdrawable balance and any refunds owed) is still paid out, unless the law or an open fraud investigation prevents it. The commitment fee is non-refundable in every case.",
+            "If your account is closed, money that is yours (your withdrawable balance, refunds owed and deposits held on open applications) is still paid out to your linked bank account, unless the law or an open fraud investigation prevents it. Reusable credit cannot be withdrawn and is lost when the account is closed. The commitment fee is non-refundable in every case.",
             "You can appeal through the contact support page. Someone who was not involved in the original decision will review it.",
           ]}
         />
         <p>
-          You can delete your account from your profile. Deleting it removes your personal details from the account,
-          but we keep transaction and audit records, because other users&apos; records and our financial reporting
-          depend on them. You cannot delete your account while money is committed to an active application or while you
-          have an active listing — resolve those first and withdraw any withdrawable balance.
+          You can delete your account from your profile. When you do:
+        </p>
+        <LegalList
+          items={[
+            "your open applications are cancelled, and your withdrawable balance and held deposits are queued to be paid to your linked bank account after our team checks it. The usual minimum withdrawal does not apply;",
+            <strong key="credit">any reusable credit is lost and is not paid out;</strong>,
+            "your personal details are removed from the account, but we keep transaction and audit records, including the bank details of a refund, because other users' records and our financial reporting depend on them.",
+          ]}
+        />
+        <p>
+          You cannot delete your account while you have an active listing, a claim still being decided, a poster
+          payment still pending, or money owed to you with no linked bank account. Resolve those first.
         </p>
       </LegalSection>
 

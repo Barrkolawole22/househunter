@@ -43,7 +43,7 @@ const TX_TYPES = [
   "referral_credit",
 ];
 
-/** Refund policy section 8: "my payment went through but my wallet wasn't credited". */
+/** Refund policy section 9: "my payment went through but my wallet wasn't credited". */
 function PaymentCheck() {
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);

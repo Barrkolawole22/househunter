@@ -141,7 +141,7 @@ export default async function adminPaymentsRoutes(app: FastifyInstance) {
       .send("\uFEFF" + lines.join("\r\n") + "\r\n");
   });
 
-  // POST /api/admin/payments/recheck { reference } — refund policy section 8: "a payment
+  // POST /api/admin/payments/recheck { reference } — refund policy section 9: "a payment
   // went through but my wallet wasn't credited". Asks Paystack directly (the reference
   // alone proves nothing) and credits it exactly as the webhook would. Safe to repeat:
   // an already-credited reference is reported, not paid twice.

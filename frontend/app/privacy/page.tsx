@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Payments:</strong> wallet transactions and payment references. Card details are handled by Paystack and
-          are not stored by us.
+          are not stored by us. If you link a bank account for withdrawals and refunds, we keep the bank, account number and account name, and Paystack checks the name.
         </p>
         <p>
           <strong>Consent records:</strong> when you confirmed you are 18 or older and when you accepted deposit and
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
           items={[
             "ask for a copy of your data — use Profile → Download my data;",
             "correct inaccurate details — use Profile → Edit;",
-            "ask us to delete your account — use Profile → Delete account (it is blocked while money is committed to an active application or you have an active listing);",
+            "ask us to delete your account — use Profile → Delete account (money owed to you is paid to your linked bank account; it is blocked while you have an active listing, an undecided claim or a pending poster payment);",
             "receive your data in a portable format;",
             "object to certain uses of your data or withdraw consent you gave (withdrawing consent does not affect what we did before);",
             "complain to the Nigeria Data Protection Commission (NDPC) if you think your rights have been breached.",

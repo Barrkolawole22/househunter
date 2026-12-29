@@ -41,6 +41,7 @@ export function notificationUrl(params: {
   if (params.type === "listing_submitted") return "/admin/listings";
   if (params.type === "phone_reverify") return "/profile";
   if (params.type === "closure_refund") return "/admin/payments";
+  if (params.type === "listing_submitted_cs") return "/cs/listings";
   if (params.type === "report_received") return "/admin/reports";
   if (params.type === "support_ticket_new" || params.type === "support_customer_reply") return "/cs/support";
   if (params.type === "support_escalated") return "/admin/support";

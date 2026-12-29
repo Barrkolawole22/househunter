@@ -11,6 +11,7 @@ export type NotificationType =
   | "listing_submitted" // to admins: a listing is waiting for review
   | "phone_reverify" // to a user: staff asked them to verify their phone again
   | "closure_refund" // to admins: a closed account is owed money
+  | "listing_submitted_cs" // to CS: same, opens the call queue
   | "listing_approved"
   | "listing_rejected"
   | "new_message" // in-app chat — see routes/messages.ts. Routed to the chat thread

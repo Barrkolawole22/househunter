@@ -92,13 +92,23 @@ export default function RefundPolicyPage() {
         <LegalList
           items={[
             "Only your withdrawable balance can be withdrawn. Reusable credit cannot.",
+            "Withdrawals are paid to the bank account linked on your profile. You must link one before adding money.",
             "Request a withdrawal from your profile. " + LEGAL_FIGURES.withdrawalSummary,
             "We may delay or decline a withdrawal to prevent fraud, finish verification or comply with the law. If a withdrawal fails, the money returns to your withdrawable balance.",
           ]}
         />
       </LegalSection>
 
-      <LegalSection heading="7. Posters">
+      <LegalSection heading="7. If your account is deleted or closed">
+        <LegalList
+          items={[
+            "Open applications are cancelled. Your withdrawable balance and held deposits are paid to your linked bank account after our team checks them, with no minimum amount.",
+            <strong key="credit">Reusable credit is lost and is not paid out. Use it before you delete your account.</strong>,
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection heading="8. Posters">
         <LegalList
           items={[
             `The one-time commitment fee for posting (currently ${LEGAL_FIGURES.commitmentFee}) is non-refundable once paid, including if a listing is later rejected or removed.`,
@@ -107,14 +117,14 @@ export default function RefundPolicyPage() {
         />
       </LegalSection>
 
-      <LegalSection heading="8. Payment problems">
+      <LegalSection heading="9. Payment problems">
         <p>
           If a payment goes through but your wallet is not credited, <Link href="/contact" className="font-semibold text-primary">contact support</Link> with your payment reference. We do
           not credit payments that did not complete.
         </p>
       </LegalSection>
 
-      <LegalSection heading="9. Questions">
+      <LegalSection heading="10. Questions">
         <p>
           Use the{" "}
           <Link href="/contact" className="font-semibold text-primary">
